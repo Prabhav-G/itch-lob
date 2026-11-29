@@ -1,0 +1,20 @@
+{
+  "version": 6,
+  "configurePresets": [
+    { "name": "debug", "binaryDir": "build/debug", "generator": "Unix Makefiles",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" } },
+    { "name": "release", "binaryDir": "build/release", "generator": "Unix Makefiles",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" } },
+    { "name": "asan", "binaryDir": "build/asan", "generator": "Unix Makefiles",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "RelWithDebInfo", "LOB_SANITIZE": "ON" } }
+  ],
+  "buildPresets": [
+    { "name": "debug", "configurePreset": "debug" },
+    { "name": "release", "configurePreset": "release" },
+    { "name": "asan", "configurePreset": "asan" }
+  ],
+  "testPresets": [
+    { "name": "debug", "configurePreset": "debug", "output": { "outputOnFailure": true } },
+    { "name": "asan", "configurePreset": "asan", "output": { "outputOnFailure": true } }
+  ]
+}

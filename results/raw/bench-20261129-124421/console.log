@@ -1,0 +1,46 @@
+commit: HEAD
+none
+dirty: 0 tracked files modified
+source_sha256: 1af75eb1a23fa1f60b1eb050af84dae6d78d5f61ee3ff48ebb2b0fd7b78d6b41
+date: 2026-11-29T20:44:21Z
+power: Now drawing from 'Battery Power'
+lowpowermode: 0
+compiler: Apple clang version 17.0.0 (clang-1700.3.19.1)
+CMAKE_BUILD_TYPE:STRING=Release
+CMAKE_CXX_FLAGS_RELEASE:STRING=-O3 -DNDEBUG
+//ADVANCED property for variable: CMAKE_CXX_FLAGS_RELEASE
+CMAKE_CXX_FLAGS_RELEASE-ADVANCED:INTERNAL=1
+== framing
+prefault checksum 39382430
+run=0 secs=16.312588 messages=353357889 bytes=11269366583 Mmsg_per_s=21.662 GB_per_s=0.691 check=25485968493
+run=1 secs=15.606457 messages=353357889 bytes=11269366583 Mmsg_per_s=22.642 GB_per_s=0.722 check=25485968493
+run=2 secs=15.104070 messages=353357889 bytes=11269366583 Mmsg_per_s=23.395 GB_per_s=0.746 check=25485968493
+run=3 secs=15.247253 messages=353357889 bytes=11269366583 Mmsg_per_s=23.175 GB_per_s=0.739 check=25485968493
+run=4 secs=15.618669 messages=353357889 bytes=11269366583 Mmsg_per_s=22.624 GB_per_s=0.722 check=25485968493
+run=5 secs=15.677933 messages=353357889 bytes=11269366583 Mmsg_per_s=22.539 GB_per_s=0.719 check=25485968493
+run=6 secs=15.174029 messages=353357889 bytes=11269366583 Mmsg_per_s=23.287 GB_per_s=0.743 check=25485968493
+run=7 secs=15.177621 messages=353357889 bytes=11269366583 Mmsg_per_s=23.282 GB_per_s=0.742 check=25485968493
+run=8 secs=14.991559 messages=353357889 bytes=11269366583 Mmsg_per_s=23.570 GB_per_s=0.752 check=25485968493
+run=9 secs=15.631621 messages=353357889 bytes=11269366583 Mmsg_per_s=22.605 GB_per_s=0.721 check=25485968493
+SUMMARY mode=framing runs=10 messages=353357889 bytes=11269366583 median_secs=15.426855 min_secs=14.991559 max_secs=16.312588 median_Mmsg_per_s=22.905 min_Mmsg_per_s=21.662 max_Mmsg_per_s=23.570 median_GB_per_s=0.731
+== decode
+prefault checksum 39382430
+run=0 secs=17.632687 messages=353357889 bytes=11269366583 Mmsg_per_s=20.040 GB_per_s=0.639 check=11597677243235854169
+run=1 secs=16.998231 messages=353357889 bytes=11269366583 Mmsg_per_s=20.788 GB_per_s=0.663 check=11597677243235854169
+run=2 secs=17.246291 messages=353357889 bytes=11269366583 Mmsg_per_s=20.489 GB_per_s=0.653 check=11597677243235854169
+run=3 secs=17.197850 messages=353357889 bytes=11269366583 Mmsg_per_s=20.547 GB_per_s=0.655 check=11597677243235854169
+run=4 secs=17.044655 messages=353357889 bytes=11269366583 Mmsg_per_s=20.731 GB_per_s=0.661 check=11597677243235854169
+run=5 secs=18.031413 messages=353357889 bytes=11269366583 Mmsg_per_s=19.597 GB_per_s=0.625 check=11597677243235854169
+run=6 secs=17.832692 messages=353357889 bytes=11269366583 Mmsg_per_s=19.815 GB_per_s=0.632 check=11597677243235854169
+run=7 secs=17.206262 messages=353357889 bytes=11269366583 Mmsg_per_s=20.537 GB_per_s=0.655 check=11597677243235854169
+run=8 secs=16.816073 messages=353357889 bytes=11269366583 Mmsg_per_s=21.013 GB_per_s=0.670 check=11597677243235854169
+run=9 secs=17.242066 messages=353357889 bytes=11269366583 Mmsg_per_s=20.494 GB_per_s=0.654 check=11597677243235854169
+SUMMARY mode=decode runs=10 messages=353357889 bytes=11269366583 median_secs=17.224164 min_secs=16.816073 max_secs=18.031413 median_Mmsg_per_s=20.515 min_Mmsg_per_s=19.597 max_Mmsg_per_s=21.013 median_GB_per_s=0.654
+== gz
+run=0 secs=15.365426 messages=353357889 bytes=11269366583 Mmsg_per_s=22.997 GB_per_s=0.733 check=11597677243235854169
+run=1 secs=15.636787 messages=353357889 bytes=11269366583 Mmsg_per_s=22.598 GB_per_s=0.721 check=11597677243235854169
+run=2 secs=15.473625 messages=353357889 bytes=11269366583 Mmsg_per_s=22.836 GB_per_s=0.728 check=11597677243235854169
+run=3 secs=15.992939 messages=353357889 bytes=11269366583 Mmsg_per_s=22.095 GB_per_s=0.705 check=11597677243235854169
+run=4 secs=15.385517 messages=353357889 bytes=11269366583 Mmsg_per_s=22.967 GB_per_s=0.732 check=11597677243235854169
+SUMMARY mode=gz runs=5 messages=353357889 bytes=11269366583 median_secs=15.473625 min_secs=15.365426 max_secs=15.992939 median_Mmsg_per_s=22.836 min_Mmsg_per_s=22.095 max_Mmsg_per_s=22.997 median_GB_per_s=0.728
+raw output in /Users/prabhavgoel/Desktop/Quant_Project/results/raw/bench-20261129-124421

@@ -1,0 +1,61 @@
+commit: HEAD
+none
+dirty: 0 tracked files modified
+source_sha256: 8d4dd9008afee2fead22e4012df038657befd27c1619a147c2359f05185cdf00
+date: 2026-11-29T20:52:33Z
+power: Now drawing from 'Battery Power'
+lowpowermode: 0
+compiler: Apple clang version 17.0.0 (clang-1700.3.19.1)
+CMAKE_BUILD_TYPE:STRING=Release
+CMAKE_CXX_FLAGS_RELEASE:STRING=-O3 -DNDEBUG
+//ADVANCED property for variable: CMAKE_CXX_FLAGS_RELEASE
+CMAKE_CXX_FLAGS_RELEASE-ADVANCED:INTERNAL=1
+== framing
+run=0 secs=0.817195 messages=353357889 bytes=11269366583 Mmsg_per_s=432.403 GB_per_s=13.790 check=25485968493
+run=1 secs=0.785222 messages=353357889 bytes=11269366583 Mmsg_per_s=450.010 GB_per_s=14.352 check=25485968493
+run=2 secs=0.816434 messages=353357889 bytes=11269366583 Mmsg_per_s=432.806 GB_per_s=13.803 check=25485968493
+run=3 secs=0.883195 messages=353357889 bytes=11269366583 Mmsg_per_s=400.090 GB_per_s=12.760 check=25485968493
+run=4 secs=0.840354 messages=353357889 bytes=11269366583 Mmsg_per_s=420.487 GB_per_s=13.410 check=25485968493
+run=5 secs=0.832000 messages=353357889 bytes=11269366583 Mmsg_per_s=424.709 GB_per_s=13.545 check=25485968493
+run=6 secs=0.845579 messages=353357889 bytes=11269366583 Mmsg_per_s=417.888 GB_per_s=13.327 check=25485968493
+run=7 secs=0.843272 messages=353357889 bytes=11269366583 Mmsg_per_s=419.032 GB_per_s=13.364 check=25485968493
+run=8 secs=0.812446 messages=353357889 bytes=11269366583 Mmsg_per_s=434.931 GB_per_s=13.871 check=25485968493
+run=9 secs=0.809396 messages=353357889 bytes=11269366583 Mmsg_per_s=436.570 GB_per_s=13.923 check=25485968493
+SUMMARY mode=framing runs=10 messages=353357889 bytes=11269366583 median_secs=0.824598 min_secs=0.785222 max_secs=0.883195 median_Mmsg_per_s=428.522 min_Mmsg_per_s=400.090 max_Mmsg_per_s=450.010 median_GB_per_s=13.667
+== decode
+run=0 secs=3.055713 messages=353357889 bytes=11269366583 Mmsg_per_s=115.638 GB_per_s=3.688 check=11597677243235854169
+run=1 secs=2.900211 messages=353357889 bytes=11269366583 Mmsg_per_s=121.839 GB_per_s=3.886 check=11597677243235854169
+run=2 secs=2.898603 messages=353357889 bytes=11269366583 Mmsg_per_s=121.906 GB_per_s=3.888 check=11597677243235854169
+run=3 secs=3.067338 messages=353357889 bytes=11269366583 Mmsg_per_s=115.200 GB_per_s=3.674 check=11597677243235854169
+run=4 secs=2.942532 messages=353357889 bytes=11269366583 Mmsg_per_s=120.086 GB_per_s=3.830 check=11597677243235854169
+run=5 secs=2.927043 messages=353357889 bytes=11269366583 Mmsg_per_s=120.722 GB_per_s=3.850 check=11597677243235854169
+run=6 secs=2.981231 messages=353357889 bytes=11269366583 Mmsg_per_s=118.528 GB_per_s=3.780 check=11597677243235854169
+run=7 secs=2.917205 messages=353357889 bytes=11269366583 Mmsg_per_s=121.129 GB_per_s=3.863 check=11597677243235854169
+run=8 secs=3.120891 messages=353357889 bytes=11269366583 Mmsg_per_s=113.223 GB_per_s=3.611 check=11597677243235854169
+run=9 secs=2.916322 messages=353357889 bytes=11269366583 Mmsg_per_s=121.166 GB_per_s=3.864 check=11597677243235854169
+SUMMARY mode=decode runs=10 messages=353357889 bytes=11269366583 median_secs=2.934788 min_secs=2.898603 max_secs=3.120891 median_Mmsg_per_s=120.403 min_Mmsg_per_s=113.223 max_Mmsg_per_s=121.906 median_GB_per_s=3.840
+== mmap_decode
+run=0 secs=17.341866 messages=353357889 bytes=11269366583 Mmsg_per_s=20.376 GB_per_s=0.650 check=11597677243235854169
+run=1 secs=18.412327 messages=353357889 bytes=11269366583 Mmsg_per_s=19.191 GB_per_s=0.612 check=11597677243235854169
+run=2 secs=18.065050 messages=353357889 bytes=11269366583 Mmsg_per_s=19.560 GB_per_s=0.624 check=11597677243235854169
+run=3 secs=17.397761 messages=353357889 bytes=11269366583 Mmsg_per_s=20.311 GB_per_s=0.648 check=11597677243235854169
+run=4 secs=17.756049 messages=353357889 bytes=11269366583 Mmsg_per_s=19.901 GB_per_s=0.635 check=11597677243235854169
+run=5 secs=19.273495 messages=353357889 bytes=11269366583 Mmsg_per_s=18.334 GB_per_s=0.585 check=11597677243235854169
+run=6 secs=17.725966 messages=353357889 bytes=11269366583 Mmsg_per_s=19.934 GB_per_s=0.636 check=11597677243235854169
+run=7 secs=17.209392 messages=353357889 bytes=11269366583 Mmsg_per_s=20.533 GB_per_s=0.655 check=11597677243235854169
+run=8 secs=16.770219 messages=353357889 bytes=11269366583 Mmsg_per_s=21.071 GB_per_s=0.672 check=11597677243235854169
+run=9 secs=17.512472 messages=353357889 bytes=11269366583 Mmsg_per_s=20.177 GB_per_s=0.644 check=11597677243235854169
+SUMMARY mode=mmap_decode runs=10 messages=353357889 bytes=11269366583 median_secs=17.619219 min_secs=16.770219 max_secs=19.273495 median_Mmsg_per_s=20.055 min_Mmsg_per_s=18.334 max_Mmsg_per_s=21.071 median_GB_per_s=0.640
+== gz
+run=0 secs=16.081732 messages=353357889 bytes=11269366583 Mmsg_per_s=21.973 GB_per_s=0.701 check=11597677243235854169
+run=1 secs=15.572194 messages=353357889 bytes=11269366583 Mmsg_per_s=22.692 GB_per_s=0.724 check=11597677243235854169
+run=2 secs=16.433420 messages=353357889 bytes=11269366583 Mmsg_per_s=21.502 GB_per_s=0.686 check=11597677243235854169
+run=3 secs=15.720836 messages=353357889 bytes=11269366583 Mmsg_per_s=22.477 GB_per_s=0.717 check=11597677243235854169
+run=4 secs=15.398229 messages=353357889 bytes=11269366583 Mmsg_per_s=22.948 GB_per_s=0.732 check=11597677243235854169
+run=5 secs=15.543274 messages=353357889 bytes=11269366583 Mmsg_per_s=22.734 GB_per_s=0.725 check=11597677243235854169
+run=6 secs=15.500547 messages=353357889 bytes=11269366583 Mmsg_per_s=22.796 GB_per_s=0.727 check=11597677243235854169
+run=7 secs=15.560060 messages=353357889 bytes=11269366583 Mmsg_per_s=22.709 GB_per_s=0.724 check=11597677243235854169
+run=8 secs=15.429823 messages=353357889 bytes=11269366583 Mmsg_per_s=22.901 GB_per_s=0.730 check=11597677243235854169
+run=9 secs=15.236383 messages=353357889 bytes=11269366583 Mmsg_per_s=23.192 GB_per_s=0.740 check=11597677243235854169
+SUMMARY mode=gz runs=10 messages=353357889 bytes=11269366583 median_secs=15.551667 min_secs=15.236383 max_secs=16.433420 median_Mmsg_per_s=22.722 min_Mmsg_per_s=21.502 max_Mmsg_per_s=23.192 median_GB_per_s=0.725
+raw output in /Users/prabhavgoel/Desktop/Quant_Project/results/raw/bench-20261129-125233

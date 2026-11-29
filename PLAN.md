@@ -1,0 +1,167 @@
+# Plan: C++ limit order book + order-flow signal research
+
+> **2026-11-29: one-day sprint first.** To get a resume submittable right away, a reduced M0 + M1 is done in one day: the ITCH 5.0 parser, `itch_stats`, the Python cross-check and a throughput benchmark on the dev day. It gets pushed to GitHub as a public repo. After that, the schedule below resumes, and whatever M0/M1 items the sprint skipped (CI on both operating systems, `itch_filter`, ticker selection) are finished in week 1.
+
+Decided 2026-11-29:
+
+| Decision | Choice |
+|---|---|
+| Time budget | 15–20 hrs/week |
+| Schedule | 14 weeks (Nov 30, 2026 – Mar 7, 2027). Core is public by **Jan 17, 2027**; everything is done by **Feb 28**, with week 14 as buffer |
+| Weighting | 75% developer / 25% researcher |
+| Build/test | CMake (with presets), GoogleTest, Google Benchmark, ASan/UBSan, clang-format/clang-tidy, GitHub Actions CI on macOS + Ubuntu |
+| Python | `uv` + `pyproject.toml`, pytest, numpy/pandas, statsmodels, matplotlib |
+| C++ → Python link | **File output.** C++ writes fixed-width little-endian binary records with a JSON schema file next to them. Python reads them with `numpy.memmap` and can convert to Parquet. Reasons: no ABI or build coupling, every research result can be rerun from saved files, and the verification step can compare files byte for byte. pybind11 can be added later if it's needed. |
+| Primary hardware | Apple M3 (4 performance + 4 efficiency cores), 24 GB RAM, macOS (Darwin 24.6), Apple clang 17, CMake 4.4. About 217 GB of free disk. |
+
+## Data (checked 2026-11-29 at emi.nasdaq.com/ITCH/Nasdaq ITCH/)
+
+The folder holds ITCH 5.0 day files. The newer ones are named `S{MMDDYY}-v50.txt.gz`. One useful block of days:
+
+| File | Date (from filename) | Compressed size | Role |
+|---|---|---|---|
+| S112825-v50.txt.gz | Fri 2025-11-28 (half day after Thanksgiving) | 4.7 GB | **Dev file**: parser and book development and the first verification. Excluded from research because it's a half day. |
+| S120825 … S121225 | Mon–Fri 2025-12-08 → 12-12 | 7.9–12.6 GB each | **Research train** (5 days) |
+| S121625 | Tue 2025-12-16 | 11.7 GB | **Research validation** (model and parameter choice) |
+| S121725, S121825 | Wed–Thu 2025-12-17, 12-18 | 12.8, 11.9 GB | **Research test**: opened once, after the pre-registration (step 5.1) is frozen |
+
+Caveats to confirm in M0:
+- The dates come from the filenames. Confirm them against the file contents (system event messages, and stock directory messages that match the date).
+- The newer files have `.done` markers but no `.md5sum`. Record our own SHA-256 and byte size at download time in `data/MANIFEST.md`.
+- About 100 GB compressed for all nine days. **Policy:** stream each `.gz` through `itch_filter` to produce per-ticker ITCH subsets (small), and keep at most two full raw days on disk for benchmarking. The manifest makes every raw day re-downloadable and checkable.
+- Get the official TotalView-ITCH 5.0 specification PDF from nasdaqtrader.com and record its version and date in `docs/DESIGN.md`.
+
+**Tickers:** don't pick them by gut feel. In M1, run `itch_stats` over the dev day to get the message count, average spread in ticks and add/cancel ratio for each stock. Then choose about 6 names that cover both **large-tick** stocks (spread usually 1 tick, where queue dynamics dominate and OFI is most meaningful) and **small-tick** stocks (wide spreads in ticks). Likely candidates include AAPL, MSFT, NVDA, AMD, INTC and QQQ, but the measured stats decide.
+
+## Repo layout
+
+```
+Quant_Project/
+├── CMakeLists.txt, CMakePresets.json     # presets: debug, release, asan, ubsan, bench
+├── cpp/
+│   ├── include/lob/
+│   │   ├── itch/      messages.hpp, parser.hpp, endian.hpp
+│   │   ├── book/      order_book.hpp, price_levels.hpp, order_index.hpp
+│   │   ├── mem/       pool.hpp                       # free-list object pool
+│   │   ├── match/     engine.hpp                     # price-time matching engine
+│   │   ├── sim/       simulator.hpp, queue_model.hpp
+│   │   └── io/        record_writer.hpp              # binary records + JSON schema
+│   ├── src/                                          # matching .cpp files
+│   ├── apps/          itch_stats, itch_filter, book_replay, sim_run
+│   ├── tests/         unit/, golden/, property/      # GoogleTest
+│   ├── bench/         micro/ (Google Benchmark), e2e/ (full-day harness)
+│   └── fuzz/          parser_fuzz.cpp, book_fuzz.cpp # libFuzzer (Homebrew LLVM or Linux CI)
+├── python/
+│   ├── pyproject.toml
+│   ├── lobref/        decoder.py, ref_book.py, readers.py   # independent reference implementation
+│   ├── research/      features.py, ofi.py, evaluate.py, costs.py
+│   └── tests/
+├── research/
+│   ├── prereg/        EVAL_PLAN.md                   # frozen before test data is touched
+│   └── reports/       generated figures + tables
+├── scripts/           download_itch.sh, run_bench.sh, verify_day.sh, record_result.py
+├── docs/              DESIGN.md, VERIFICATION.md, BENCHMARKING.md, HARDWARE.md
+├── data/              (gitignored) raw/, filtered/, derived/ ; MANIFEST.md is committed
+├── RESULTS_LOG.md     # append-only log of every measured number
+├── PLAN.md
+└── .github/workflows/ci.yml
+```
+
+## Benchmarking rules (apply to every number)
+
+- Release build with `-O3 -mcpu=apple-m3` (and `-march=native` on Linux). The exact flags and compiler version go in each log entry.
+- **Throughput:** measure with the input file already in the page cache (memory-mapped and pre-touched), so parse speed isn't measured as disk speed. Report end-to-end throughput from `.gz` separately and label it that way.
+- **Latency:** per-message percentiles (p50/p99/p99.9) come from a low-overhead timer (`cntvct_el0` / `mach_absolute_time`). The timer's own overhead is measured and reported. If it's too large relative to the operation being timed, report batch-amortized ns/msg instead and say so.
+- At least 10 runs per measurement. Report the median plus the min and max. Close other apps, keep the laptop plugged in and Low Power Mode off, and run at user-interactive QoS. **macOS can't pin a thread to a core**, so note this in HARDWARE.md as a source of noise.
+- Linux CI numbers (shared VMs) are a secondary hardware row, labeled noisy, and never used in resume bullets.
+- Every speedup claim compares two measured rows of the same harness on the same hardware. If an optimization doesn't help, it goes in the log as a non-result, as you did with MiniSat.
+
+---
+
+## Milestones
+
+Each milestone has weekly goals, a **Done when** definition (pass/fail checks), and **measured outputs** (what goes into RESULTS_LOG.md).
+
+### M0. Foundation (Week 1: Nov 30 – Dec 6)
+- `git init`, create the layout, CMake presets, GoogleTest and Google Benchmark through FetchContent, CI on macOS + Ubuntu running the debug, asan and ubsan builds and the tests.
+- `download_itch.sh` with resume support. Download the dev day and one train day, and record size and SHA-256.
+- Read the ITCH 5.0 spec. Write the message table (type, length, fields) into DESIGN.md.
+- Write HARDWARE.md and set up the RESULTS_LOG.md template plus `record_result.py`, which adds a row with the commit hash, command and hardware automatically.
+
+**Done when:** CI passes on both operating systems, the data manifest lists the files with hashes, and a placeholder benchmark runs and logs through `record_result.py`.
+**Measured outputs:** none yet. Hardware is recorded.
+
+### M1. ITCH parser (Weeks 2–3: Dec 7 – Dec 20; week 3 is probably finals, so keep it light)
+- Wk 2: zero-copy parser over an mmap'd buffer, length-prefix framing, big-endian decoding, 6-byte timestamps, and every 5.0 message type as a packed struct with a visitor/callback dispatch. Golden tests: hand-built byte fixtures for each message type, written from the spec.
+- Wk 2: `lobref/decoder.py`, a deliberately simple Python `struct` decoder written independently from the C++.
+- Wk 3: `itch_stats` (counts per type and per stock) and `itch_filter` (stock-locate subset plus system and directory messages). Throughput benchmarks. Pick the tickers.
+
+**Done when:** on the full dev day, the C++ and Python per-type counts and per-stock counts match exactly. There are zero unknown types and zero framing errors. The filtered files re-parse to the same per-stock counts.
+**Measured outputs:** messages/day by type; parse throughput in msgs/s and GB/s, from page cache and from `.gz`; the ticker stats table.
+
+### M2. Order book reconstruction (Weeks 4–5: Dec 21 – Jan 3)
+- Handle A/F (add), E (execute), C (execute at a different price), X (partial cancel), D (delete), U (replace = delete + new ref, which loses queue priority), and P/Q/B (trades that don't change the book, recorded for checks). Keep one book per stock locate.
+- **Data structure ablations.** Every row is measured on the same harness:
+  - Order index: `std::unordered_map` (baseline) → open-addressing hash → direct-indexed vector by order ref, if the reference-number range allows it.
+  - Price levels: `std::map` (baseline) → sorted vector with best price at the back → tick-indexed array with a sliding window.
+  - Orders: `new`/`delete` (baseline) → free-list pool. Each level keeps an intrusive FIFO, which is needed for queue position in M4.
+- Output: L1 and top-N snapshots plus a book-event stream as binary records.
+- Invariants checked in debug builds: no negative share counts, every level total equals the sum of its orders, no crossed book in continuous trading. Any exception is logged with its message offset.
+
+**Done when:** the dev day and one full train day replay for all symbols with zero invariant violations, and the ablation table is complete.
+**Measured outputs:** full-day all-symbol replay throughput; ns/update p50/p99/p99.9 for each message type; peak RSS; the ablation table (baseline vs each variant, with speedup ratios).
+
+### M3. Verification (Weeks 6–7: Jan 4 – Jan 17) ← **core public checkpoint**
+- `lobref/ref_book.py`: an obviously correct reference book (dicts and sorted containers, no optimization).
+- **Differential test, every message:** for the chosen tickers over a full day, the C++ code writes a digest of the book state after every message (a hash of the top-N levels plus the touched order). Python recomputes it, and the first mismatch stops the run with full context.
+- **Differential test, all symbols:** compare full-book snapshots every N messages for the whole dev day.
+- **Execution consistency:** every E/C hits a resting order with enough shares; executed volume per stock matches between C++ and Python; P (hidden) executions are tracked separately.
+- **Property tests:** random valid add/cancel/execute/replace sequences (including edge cases: replace to the same price, execute the exact remainder, delete after partial execution, levels emptying and reforming, very large order refs) run against the reference book.
+- **Fuzzing:** libFuzzer on the parser (truncated, oversized and corrupted lengths) and on the book's op stream, under ASan and UBSan.
+- README v1 covers design, verification method, benchmarks with hardware, and limits. Make the repo public.
+
+**Done when:** zero mismatches across the dev day plus at least one train day, the fuzzers have run for the recorded duration with zero crashes, CI is clean under the sanitizers, and README v1 is published.
+**Measured outputs:** messages verified (per-message and snapshot modes); property-test cases run; fuzz CPU-hours and executions; any bugs the verification found (these are worth logging).
+
+### M4. Matching engine + simulator (Weeks 8–10: Jan 18 – Feb 7)
+- Wk 8: a standalone price-time matching engine (limit, market and cancel orders; partial fills; self-match rule documented). Unit tests, plus property tests against a naive O(n) matcher. Benchmark order-to-fill latency and throughput under a synthetic order stream.
+- Wk 9: the simulator replays the reconstructed book and injects strategy orders. **Queue-position model:** a joining order's position is the shares already ahead at that level. Executions at the level reduce it. For cancels, implement three assumptions (pessimistic: cancels come from behind us; optimistic: from ahead; proportional) and report results under all three.
+- Wk 10: simulator checks. With zero strategy orders the replay matches M2 byte for byte. An order at a level that never trades never fills. Fills never exceed the volume that traded at that level. A simple passive market-making test strategy runs end to end.
+
+**Done when:** all checks pass, and the effect of the queue-model choice on fill rate is measured.
+**Measured outputs:** matching engine p50/p99 latency and throughput; simulator replay speed; fill-rate sensitivity across the three cancel assumptions.
+
+### M5. Signal research (Weeks 11–12: Feb 8 – Feb 21)
+- **5.1 Pre-register first** (`research/prereg/EVAL_PLAN.md`, committed before any validation or test day is loaded). It fixes:
+  - the OFI definition (Cont, Kukanov and Stoikov best-level OFI, possibly with multi-level as a declared extension)
+  - horizons (for example 1s, 10s and 60s clock time, and an event-time variant)
+  - the regression specs
+  - metrics: out-of-sample R², information coefficient, hit rate
+  - a block bootstrap over time for confidence intervals
+  - the cost model: half-spread crossing plus Nasdaq's published fee/rebate schedule, with the source cited
+  - the decision rule.
+- **5.2 Replicate the contemporaneous relationship** from the paper (OFI vs Δmid in the same interval) on train days. It's a sanity check: it should be strong, and if it isn't, something upstream is wrong.
+- **5.3 Test the predictive version:** lagged OFI → future Δmid. Fit on train, tune on validation, then run on test **once**.
+- **5.4 Trade it:** a simple threshold strategy run through the M4 simulator, net of costs, under all three queue assumptions.
+- Expect the predictive edge net of costs to be small or negative. That's fine, and it gets reported as measured.
+
+**Done when:** the pre-registration commit is dated before the first test-day load (provable from git history), the test-day results are reported exactly once, every figure is generated by a script from saved files, and the report states the limits.
+**Measured outputs:** contemporaneous R² by ticker; out-of-sample R², IC and hit rate with CIs by horizon; net P&L and Sharpe after costs, with CIs, per queue assumption.
+
+### M6. Writeup + polish (Week 13: Feb 22 – Feb 28), buffer (Week 14: Mar 1 – Mar 7)
+- README final version: architecture diagram, benchmark tables with hardware, verification summary, research results, and a **limitations** section. It should cover at least:
+  - Nasdaq-only BBO, not NBBO
+  - hidden liquidity is invisible
+  - no market impact from simulated orders
+  - 2 test days is a small sample
+  - macOS benchmarking noise.
+- Turn RESULTS_LOG.md into resume bullets. Each number cites its log entry ID.
+- Stretch (after week 14, optional): Coinbase "full" channel ingestion, Linux bare-metal benchmark numbers, multi-level OFI.
+
+## Effort split check
+Weeks 1–10 and 13 are about 75% developer work. Weeks 11–12 plus the queue-model design are about 25% research. That matches the 75/25 target.
+
+## Resume bullet templates (numbers filled ONLY from RESULTS_LOG)
+- *Dev:* "Built a C++ NASDAQ ITCH 5.0 parser and order-level book; replays a full trading day (`[msgs]` messages, all symbols) at `[X]` M msgs/s, with `[p50/p99]` ns per update on `[hardware]`; `[Y]`× faster than the STL baseline from data-structure and allocator changes."
+- *Verification:* "Verified against an independent Python reference book after every one of `[N]` messages (0 mismatches), plus property tests and `[H]` CPU-hours of fuzzing under ASan/UBSan."
+- *Research:* "Pre-registered an out-of-sample test of order-flow imbalance on `[k]` held-out days: contemporaneous R² `[a]`, predictive R² `[b]`, net P&L `[c]` after spread and fees under a queue-position fill model."

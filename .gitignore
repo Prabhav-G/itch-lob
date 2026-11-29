@@ -1,0 +1,8 @@
+build/
+data/raw/
+data/derived/
+__pycache__/
+*.pyc
+.venv/
+.DS_Store
+docs/spec/*.pdf
