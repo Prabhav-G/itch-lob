@@ -123,7 +123,12 @@ int main(int argc, char** argv) {
   for (int k = 1; k < 5; ++k)
     std::printf("  fills_%s=%llu shares_%s=%llu\n", kinds[k], (unsigned long long)st.fills_by_kind[k],
                 kinds[k], (unsigned long long)st.shares_by_kind[k]);
-  std::printf("rejects=%llu behind_exec_while_ahead=%llu\n", (unsigned long long)st.rejects,
+  std::printf("rejects=%llu (of which cancel_too_late=%llu) behind_exec_while_ahead=%llu\n",
+              (unsigned long long)st.rejects, (unsigned long long)st.cancel_too_late,
               (unsigned long long)st.behind_exec_while_ahead);
+  std::printf("c_execs_ignored_for_fills=%llu crossing_add_blocked_by_queue=%llu fills_blocked_halted=%llu\n",
+              (unsigned long long)st.c_execs_ignored_for_fills,
+              (unsigned long long)st.crossing_add_blocked_by_queue,
+              (unsigned long long)st.fills_blocked_halted);
   return 0;
 }

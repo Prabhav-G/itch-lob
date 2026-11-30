@@ -49,6 +49,9 @@ target_link_libraries(match_bench PRIVATE lob)
 add_executable(sim_probe cpp/apps/sim_probe.cpp)
 target_link_libraries(sim_probe PRIVATE lob)
 
+add_executable(fifo_check cpp/apps/fifo_check.cpp)
+target_link_libraries(fifo_check PRIVATE lob)
+
 # ---- fuzzing ----
 # Random-input drivers build everywhere (and run as tests). With
 # -DLOB_FUZZ=ON and clang, the same targets also build as coverage-guided

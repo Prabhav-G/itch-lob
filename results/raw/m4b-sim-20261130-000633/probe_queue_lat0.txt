@@ -1,0 +1,8 @@
+file=data/raw/S112825-v50.txt.gz model=queue lat_in_ns=0 lat_md_ns=0 seed=1 probes_per_symbol=50 hold_s=60
+messages=353357889 wall_s=70.17 Mmsg_per_s=5.04 book_hash=e5cbe06fba9b03a7
+orders=800 shares=80000 skipped_no_quote=0 filled_shares=70793 fill_rate=0.8849
+  fills_aggressive=0 shares_aggressive=0
+  fills_queue=884 shares_queue=33984
+  fills_trade_through=598 shares_trade_through=15334
+  fills_crossing_add=697 shares_crossing_add=21475
+rejects=699 behind_exec_while_ahead=35

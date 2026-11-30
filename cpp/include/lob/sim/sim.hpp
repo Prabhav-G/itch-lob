@@ -34,8 +34,18 @@
 // ADDED on the opposite side at a price that crosses a resting shadow order
 // would have traded with it on arrival: it fills us at our price (strictly
 // crossing for kTradeThrough).
-// Hidden executions (P) and crosses (Q) never fill shadow orders
-// (conservative; their contra side is not observable).
+// Hidden executions (P), crosses (Q) and executions at a price different from
+// the display price (C) never fill shadow orders: their contra side or price
+// level isn't observable, and 88% of C executions on 2025-11-28 were out of
+// displayed FIFO order. C still shrinks the queue ahead of us.
+// A crossing add fills us only if no real order is still ahead of us
+// (kQueue / kTradeThrough): otherwise those would have traded first, and since
+// the incoming order rested, the market wasn't matching (locked book, auction).
+// No fills of any kind while the symbol is not in continuous trading ('T'
+// from 'H' messages); orders arriving then rest (IOC remainders are cancelled).
+// Queue model assumption: an Order Replace (U) loses time priority. The spec
+// doesn't say; on 2025-11-28 this hypothesis gave the fewest FIFO violations
+// of three tested (results/raw/m4b-fifo/fifo_check.txt).
 //
 // Aggressive orders: on arrival, a marketable shadow order takes displayed
 // liquidity level by level, order by order, up to its limit. Shares taken
@@ -108,6 +118,19 @@ struct SimStats {
   // us still had shares. Real FIFO matching makes this impossible for
   // displayed orders, so it should be ~0; counted to check the model.
   uint64_t behind_exec_while_ahead = 0;
+  // Executions at a price different from the order's display price (ITCH 'C').
+  // Measured on 2025-11-28: 88% of them are out of displayed FIFO order (they
+  // come from crosses and re-priced orders), so they never fill shadow orders;
+  // they only shrink the queue ahead of us.
+  uint64_t c_execs_ignored_for_fills = 0;
+  // An opposite-side order rested at a price crossing ours while real orders
+  // were still ahead of us: the market wasn't matching (locked book / auction),
+  // so no fill under kQueue / kTradeThrough.
+  uint64_t crossing_add_blocked_by_queue = 0;
+  // Fills suppressed because the symbol was not in continuous trading ('T').
+  uint64_t fills_blocked_halted = 0;
+  // Cancels that arrived after the order had already fully filled.
+  uint64_t cancel_too_late = 0;
 };
 
 class Simulator {
@@ -145,8 +168,8 @@ class Simulator {
   }
   void on(const itch::AddOrder& m) { add_msg(m.h, m.side, m.shares, m.price, m.order_ref); }
   void on(const itch::AddOrderMpid& m) { add_msg(m.h, m.side, m.shares, m.price, m.order_ref); }
-  void on(const itch::OrderExecuted& m) { exec_msg(m, m.order_ref, m.executed_shares); }
-  void on(const itch::OrderExecutedWithPrice& m) { exec_msg(m, m.order_ref, m.executed_shares); }
+  void on(const itch::OrderExecuted& m) { exec_msg(m, m.order_ref, m.executed_shares, /*may_fill=*/true); }
+  void on(const itch::OrderExecutedWithPrice& m) { exec_msg(m, m.order_ref, m.executed_shares, /*may_fill=*/false); }
   void on(const itch::OrderCancel& m) { reduce_msg(m, m.order_ref, m.cancelled_shares); }
   void on(const itch::OrderDelete& m) { remove_msg(m, m.order_ref); }
   void on(const itch::OrderReplace& m) { replace_msg(m); }
@@ -159,6 +182,15 @@ class Simulator {
     locates_[sym] = m.h.stock_locate;
     end_msg(m.h.timestamp);
   }
+  // Trading state per symbol from 'H' messages ('T' = continuous trading).
+  void on(const itch::StockTradingAction& m) {
+    begin(m.h.timestamp);
+    book_->on(m);
+    if (m.h.stock_locate >= state_.size()) state_.resize(size_t{m.h.stock_locate} + 1, '?');
+    state_[m.h.stock_locate] = m.trading_state;
+    end_msg(m.h.timestamp);
+  }
+  bool trading(uint16_t loc) const { return loc < state_.size() && state_[loc] == 'T'; }
   // 0 if the symbol hasn't appeared (yet) in the directory messages.
   uint16_t locate_of(const std::string& sym) const {
     auto it = locates_.find(sym);
@@ -246,7 +278,7 @@ class Simulator {
       ++stats_.fills_by_kind[static_cast<int>(k)];
       stats_.shares_by_kind[static_cast<int>(k)] += qty;
     }
-    if (t == RType::kRejected) ++stats_.rejects;
+    if (t == RType::kRejected) ++stats_.rejects;  // includes cancel_too_late
     push(r.time, Ev::kReport, o.id, Order{}, r);
   }
 
@@ -256,7 +288,7 @@ class Simulator {
   void arrive(Order o) {
     if (o.qty == 0 || o.price == 0) { report(RType::kRejected, FillKind::kNone, o, o.price, 0, 0); return; }
     report(RType::kAck, FillKind::kNone, o, o.price, 0, o.leaves);
-    take_liquidity(o);
+    if (trading(o.loc)) take_liquidity(o);
     if (o.leaves == 0) return;
     if (o.tif == Tif::kIOC) {
       report(RType::kCancelled, FillKind::kNone, o, o.price, o.leaves, 0);
@@ -310,6 +342,7 @@ class Simulator {
     auto it = resting_.find(id);
     if (it == resting_.end()) {
       Order o{}; o.id = id;
+      if (id > 0 && id < next_id_) ++stats_.cancel_too_late;  // order existed: already done
       report(RType::kRejected, FillKind::kNone, o, 0, 0, 0);
       return;
     }
@@ -374,7 +407,7 @@ class Simulator {
 
   // Real order `ref` (side s, price px) executed q shares.
   template <class M>
-  void exec_msg(const M& m, uint64_t ref, uint32_t q) {
+  void exec_msg(const M& m, uint64_t ref, uint32_t q, bool may_fill) {
     begin(m.h.timestamp);
     const book::PoolOrder* ro = book_->find(ref);
     const bool known = ro != nullptr;
@@ -382,7 +415,11 @@ class Simulator {
     const uint32_t px = known ? ro->price : 0;
     const uint32_t before = known ? ro->shares : 0;
     const uint16_t loc = m.h.stock_locate;
-    if (known && active(loc)) redirect(loc, s, px, ref, q);
+    if (known && active(loc)) {
+      if (!may_fill) ++stats_.c_execs_ignored_for_fills;
+      else if (!trading(loc)) ++stats_.fills_blocked_halted;
+      else redirect(loc, s, px, ref, q);
+    }
     if (known) shrink_ahead(ref, q, q >= before);
     book_->on(m);
     vol(loc) += q;
@@ -452,6 +489,7 @@ class Simulator {
   // resting shadow order would have traded with it first. Returns shares filled.
   uint32_t cross_fill(uint16_t loc, Side real, uint32_t px, uint32_t shares) {
     if (!active(loc)) return 0;
+    if (!trading(loc)) { ++stats_.fills_blocked_halted; return 0; }
     const Side ours_side = real == Side::kBid ? Side::kAsk : Side::kBid;
     uint32_t budget = shares, taken = 0;
     for (Resting* r : ours(loc, ours_side)) {
@@ -460,6 +498,12 @@ class Simulator {
       const bool strict = real == Side::kBid ? px > r->o.price : px < r->o.price;
       const bool touch = px == r->o.price;
       if (!(strict || (touch && cfg_.model != FillModel::kTradeThrough))) continue;
+      // Real orders still ahead of us at our price would have traded first;
+      // since the incoming order rested instead, the market wasn't matching.
+      if (cfg_.model != FillModel::kTouch && r->ahead_shares > 0) {
+        ++stats_.crossing_add_blocked_by_queue;
+        continue;
+      }
       const uint32_t f = budget < r->o.leaves ? budget : r->o.leaves;
       budget -= f;
       taken += f;
@@ -519,6 +563,7 @@ class Simulator {
   std::unordered_map<uint64_t, uint32_t> consumed_;               // real ref -> shares taken by us
   std::vector<uint64_t> volume_;
   std::unordered_map<std::string, uint16_t> locates_;
+  std::vector<char> state_;
   SimStats stats_;
 };
 

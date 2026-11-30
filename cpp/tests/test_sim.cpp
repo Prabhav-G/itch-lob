@@ -29,6 +29,13 @@ Msg cxl(uint64_t ts, uint64_t ref, uint32_t sh) {
   return Msg('X', 23).hdr(kLoc, 0, ts).be(11, 8, ref).be(19, 4, sh);
 }
 Msg del(uint64_t ts, uint64_t ref) { return Msg('D', 19).hdr(kLoc, 0, ts).be(11, 8, ref); }
+Msg exec_px(uint64_t ts, uint64_t ref, uint32_t sh, uint32_t px) {
+  return Msg('C', 36).hdr(kLoc, 0, ts).be(11, 8, ref).be(19, 4, sh).be(23, 8, 1).str(31, "Y").be(32, 4, px);
+}
+// Stock Trading Action: 'T' trading, 'H' halted.
+Msg state(uint64_t ts, char st) {
+  return Msg('H', 25).hdr(kLoc, 0, ts).str(11, "SIM     ").str(19, std::string(1, st)).str(21, "    ");
+}
 Msg repl(uint64_t ts, uint64_t old_ref, uint64_t new_ref, uint32_t sh, uint32_t px) {
   return Msg('U', 35).hdr(kLoc, 0, ts).be(11, 8, old_ref).be(19, 8, new_ref).be(27, 4, sh).be(31, 4, px);
 }
@@ -54,7 +61,13 @@ struct Script : Strategy {
   uint32_t filled() const { uint32_t q = 0; for (auto& r : fills()) q += r.qty; return q; }
 };
 
-std::unique_ptr<Simulator> run(const std::vector<uint8_t>& buf, Script& s, Config cfg = {}) {
+// Real days send a trading-state message for every symbol before the open;
+// test streams get one at t=0 (unless the test controls states itself).
+std::unique_ptr<Simulator> run(const std::vector<uint8_t>& body, Script& s, Config cfg = {},
+                               bool open = true) {
+  std::vector<uint8_t> buf;
+  if (open) { auto h = state(0, 'T'); buf.insert(buf.end(), h.b.begin(), h.b.end()); }
+  buf.insert(buf.end(), body.begin(), body.end());
   auto sim = std::make_unique<Simulator>(cfg, &s);
   sim->start();
   auto r = lob::itch::parse(buf.data(), buf.size(), *sim);
@@ -230,4 +243,63 @@ TEST(Sim, Deterministic) {
     return v;
   };
   EXPECT_EQ(once(), once());
+}
+
+TEST(Sim, PriceImprovedExecutionsNeverFillUs) {
+  // 'C' = executed at a price different from the display price: not FIFO
+  // evidence at our level. It must not fill us, but it does shrink the queue.
+  auto buf = cat({add(10, 1, 'B', 100, 100), add(20, 2, 'B', 50, 100),
+                  exec_px(30, 2, 50, 101),    // behind us, executed at 101: no fill
+                  exec_px(31, 1, 100, 100),   // the order ahead leaves via C: queue now empty
+                  exec(40, 3, 1)});           // unknown ref: ignored
+  Script s;
+  s.acts = {buy(15, 100, 10)};
+  auto sim = run(buf, s);
+  EXPECT_EQ(s.filled(), 0u);
+  EXPECT_EQ(sim->stats().c_execs_ignored_for_fills, 2u);
+}
+
+TEST(Sim, CrossingAddNeedsAnEmptyQueueExceptUnderTouch) {
+  // Real bid ahead of us at 100; a real ask is added at 100 and RESTS: the
+  // book was locked, nothing traded, so we must not fill (queue, trade-through).
+  auto buf = cat({add(10, 1, 'B', 100, 100), add(20, 2, 'S', 30, 100), add(21, 3, 'S', 30, 99)});
+  Script q, tt, touch;
+  q.acts = tt.acts = touch.acts = {buy(15, 100, 10)};
+  auto sq = run(buf, q, Config{0, 0, FillModel::kQueue});
+  run(buf, tt, Config{0, 0, FillModel::kTradeThrough});
+  run(buf, touch, Config{0, 0, FillModel::kTouch});
+  EXPECT_EQ(q.filled(), 0u);
+  EXPECT_EQ(tt.filled(), 0u);
+  EXPECT_EQ(touch.filled(), 10u);
+  EXPECT_EQ(sq->stats().crossing_add_blocked_by_queue, 2u);
+}
+
+TEST(Sim, NoFillsWhileHalted) {
+  auto buf = cat({state(1, 'T'), add(10, 1, 'S', 50, 101), add(11, 2, 'B', 50, 99),
+                  state(20, 'H'),
+                  add(30, 3, 'S', 5, 99),     // would cross our resting bid: halted, no fill
+                  exec(31, 2, 10),            // trade-through: halted, no fill
+                  state(50, 'T'),
+                  add(60, 4, 'S', 4, 99)});   // trading again: crossing add fills 4
+  Script s;
+  s.acts = {buy(15, 100, 10), buy(25, 101, 7, Tif::kIOC)};  // IOC during halt: no taking
+  auto sim = run(buf, s, Config{}, /*open=*/false);
+  auto f = s.fills();
+  ASSERT_EQ(f.size(), 1u);
+  EXPECT_EQ(f[0].qty, 4u);
+  EXPECT_EQ(f[0].exch_time, 60u);
+  EXPECT_EQ(sim->stats().fills_blocked_halted, 2u);
+  bool ioc_cancelled = false;
+  for (auto& r : s.reps) if (r.type == RType::kCancelled && r.qty == 7) ioc_cancelled = true;
+  EXPECT_TRUE(ioc_cancelled);
+}
+
+TEST(Sim, CancelAfterFullFillIsCountedAsTooLate) {
+  auto buf = cat({add(10, 1, 'S', 50, 100)});
+  Script s;
+  s.acts = {buy(20, 100, 10, Tif::kDay), cancel(30, 0)};  // fully filled on arrival, then cancel
+  auto sim = run(buf, s);
+  EXPECT_EQ(s.filled(), 10u);
+  EXPECT_EQ(sim->stats().cancel_too_late, 1u);
+  EXPECT_EQ(sim->stats().rejects, 1u);
 }
