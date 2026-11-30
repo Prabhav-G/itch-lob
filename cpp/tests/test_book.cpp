@@ -441,3 +441,31 @@ TEST(Invariants, CheckerDetectsUnsortedVecLevels) {
   b.swap_levels();
   EXPECT_FALSE(b.check_invariants());
 }
+
+// best_levels(): top-N levels per side, best first, for both book families.
+template <class B>
+std::vector<uint64_t> levels_of(const B& b, lob::book::Side s, size_t n) {
+  std::vector<uint64_t> out;
+  b.best_levels(kLoc, s, n, [&](uint64_t px, uint64_t sh, uint64_t cnt) {
+    out.push_back(px); out.push_back(sh); out.push_back(cnt);
+  });
+  return out;
+}
+
+template <class B>
+void check_best_levels() {
+  B b;
+  auto buf = cat({add(1, 'B', 100, 1000), add(2, 'B', 50, 1003), add(3, 'B', 10, 1003),
+                  add(4, 'B', 5, 999), add(5, 'S', 70, 1010), add(6, 'S', 30, 1008),
+                  add(7, 'B', 1, 990), add(8, 'B', 2, 991), add(9, 'B', 3, 992)});
+  ASSERT_EQ(lob::itch::parse(buf.data(), buf.size(), b).status, lob::itch::ParseStatus::kOk);
+  using lob::book::Side;
+  // 6 bid levels exist; asking for 5 returns the best 5, best (highest) first.
+  EXPECT_EQ(levels_of(b, Side::kBid, 5),
+            (std::vector<uint64_t>{1003, 60, 2, 1000, 100, 1, 999, 5, 1, 992, 3, 1, 991, 2, 1}));
+  EXPECT_EQ(levels_of(b, Side::kAsk, 5), (std::vector<uint64_t>{1008, 30, 1, 1010, 70, 1}));
+  EXPECT_TRUE(levels_of(b, Side::kAsk, 0).empty());
+}
+TEST(BestLevels, StdBook) { check_best_levels<lob::book::OrderBook>(); }
+TEST(BestLevels, VecBook) { check_best_levels<lob::book::OpenVecBook>(); }
+TEST(BestLevels, OpenMapBook) { check_best_levels<lob::book::OpenMapBook>(); }

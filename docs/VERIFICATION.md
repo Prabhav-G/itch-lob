@@ -73,6 +73,7 @@ A difference at **any** message in **any** of the top 5 levels of either side ch
 - Both run under ASan and UBSan. Linux CI runs coverage-guided libFuzzer. On macOS, `*_random` drivers feed random inputs instead, because Apple clang doesn't ship libFuzzer.
 
 ## Limits
+- "Independent" here means independent **code**: different language, data structures and implementation, with no shared logic. Both books were still written by the same author from the same reading of the spec, so a shared misreading of ITCH semantics would pass both. The mitigation comes from the real data, which no misreading controls: 0 unknown or duplicate references and 0 over-executions or over-cancels across the day, and every order gone by end of day. A wrong reading of E, C, X, D or U would almost certainly leave orphaned or missing orders.
 - The chain covers the top 5 levels. Deeper levels are checked only by the C++ invariant checks and the C++ cross-implementation tests.
 - Order queue *sequence* within a level isn't part of the chain. Only aggregate shares and order count are. FIFO order is covered by the C++ unit and property tests.
 - Fuzzing in CI is time-boxed (120 s per target per run), so it's a smoke test, not exhaustive.
