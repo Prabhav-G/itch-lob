@@ -136,13 +136,71 @@ Each milestone has weekly goals, a **Done when** definition (pass/fail checks), 
 **Done when:** zero mismatches across the dev day plus at least one train day, the fuzzers have run for the recorded duration with zero crashes, CI is clean under the sanitizers, and README v1 is published.
 **Measured outputs:** messages verified (per-message and snapshot modes); property-test cases run; fuzz CPU-hours and executions; any bugs the verification found (these are worth logging).
 
-### M4. Matching engine + simulator (Weeks 8–10: Jan 18 – Feb 7)
-- Wk 8: a standalone price-time matching engine (limit, market and cancel orders; partial fills; self-match rule documented). Unit tests, plus property tests against a naive O(n) matcher. Benchmark order-to-fill latency and throughput under a synthetic order stream.
-- Wk 9: the simulator replays the reconstructed book and injects strategy orders. **Queue-position model:** a joining order's position is the shares already ahead at that level. Executions at the level reduce it. For cancels, implement three assumptions (pessimistic: cancels come from behind us; optimistic: from ahead; proportional) and report results under all three.
-- Wk 10: simulator checks. With zero strategy orders the replay matches M2 byte for byte. An order at a level that never trades never fills. Fills never exceed the volume that traded at that level. A simple passive market-making test strategy runs end to end.
+### M4. Matching engine, execution simulator and execution algorithms (expanded 2026-11-29)
 
-**Done when:** all checks pass, and the effect of the queue-model choice on fill rate is measured.
-**Measured outputs:** matching engine p50/p99 latency and throughput; simulator replay speed; fill-rate sensitivity across the three cancel assumptions.
+Expanded to cover **algo dev / execution** roles as well as quant dev and quant research. The additions come from job-posting research on 2026-11-29 (summary in `docs/ROLE_SKILLS.md`). Recurring asks:
+- order management and the order lifecycle
+- execution algorithms (benchmark tracking: TWAP, VWAP, POV, implementation shortfall)
+- simulation and backtesting of strategies
+- market microstructure and order types
+- risk and compliance controls in the order flow
+- low latency and performance
+- event-driven design
+- test automation.
+
+Everything below uses the same replayed Nasdaq day and the M2 book, so it extends the project rather than bolting on a second one.
+
+**4a. Matching engine.** A standalone price-time matching engine: limit, market and IOC orders, cancel and replace, partial fills, and a documented self-match rule. Unit tests, plus property tests against a naive O(n) matcher. Benchmark order-to-fill latency (p50/p99) and throughput on a synthetic order stream.
+
+**4b. Event-driven simulator.** A single-threaded, deterministic event loop that merges replayed ITCH events with strategy events in timestamp order:
+- market data → strategy callback → order → exchange ack/fill → strategy.
+- A configurable **latency model** covers market-data delay and order-entry delay.
+- **Queue-position model:** a joining order's position is the shares already ahead at its level, reduced by executions at that level. Cancels are handled under three assumptions (pessimistic, optimistic, proportional), and every result is reported under all three.
+- **Determinism:** the same input, config and seed give a byte-identical event log, checked by hash.
+
+**4c. Order management and pre-trade risk.**
+- A strategy-side **order state machine**: PendingNew → Acked → PartiallyFilled → Filled, Cancelled or Rejected, plus pending-cancel and pending-replace states, with every illegal transition rejected and tested.
+- **Pre-trade risk checks:** maximum order size, maximum position, a price band around the current BBO, a message-rate throttle and a kill switch. Each check has tests that try to breach it.
+- An **audit log** of every order state change (binary records), from which every trade can be reconstructed.
+
+**4d. Execution algorithms.** Each one works a parent order, e.g. buy N shares within a time window:
+- **TWAP:** equal slices on a fixed schedule.
+- **POV:** a target fraction of the volume traded so far.
+- **Passive-then-aggressive (IS-style):** rest at the touch and cross the spread as the deadline nears or the price drifts, with an urgency parameter.
+- **VWAP:** follows a volume curve estimated from a **different** day, never the day being traded, to avoid look-ahead. It needs a second downloaded day, so it lands once the M5 data is in.
+
+**4e. Transaction cost analysis (Python, from the audit log).** Measured per parent order:
+- implementation shortfall vs the arrival mid
+- slippage vs interval VWAP
+- spread paid, fill rate, passive fill share
+- the opportunity cost of unfilled shares.
+
+Each algorithm runs on the same randomized set of parent orders (fixed seed; symbols, times and sizes drawn once and saved). Comparisons use confidence intervals, and every comparison is repeated under all three queue assumptions and at least two latency settings.
+
+**Checks (Done when all pass):**
+- With zero strategy orders, the replay matches M2 byte for byte.
+- An order at a level that never trades never fills. Fills never exceed the volume traded at that level.
+- Position always equals the sum of fills. No risk limit is ever exceeded, which is a property test over random strategies.
+- Every illegal state transition is rejected.
+- Determinism hash is equal across reruns.
+- The TCA numbers recompute from the audit log alone.
+
+**Measured outputs:**
+- matching engine p50/p99 latency and throughput
+- simulator replay speed (events/s)
+- tick-to-order latency of the strategy callback path
+- fill-rate sensitivity to the queue and latency assumptions
+- per-algorithm implementation shortfall, fill rate and passive share, with CIs.
+
+**Stretch (only if time allows; each is listed in postings but isn't central):**
+- a minimal FIX 4.2 tag=value encoder/decoder for NewOrderSingle, OrderCancelRequest and ExecutionReport at the order gateway
+- a separate market-data thread feeding the strategy through a lock-free single-producer single-consumer queue, benchmarked against the single-threaded design.
+
+**Not covered, and stated as a limitation:**
+- smart order routing and multi-venue execution (the data is Nasdaq only)
+- market impact of the simulated orders on other participants.
+
+**Estimated effort:** about 9–13 h, up from 5–8 h before the expansion.
 
 ### M5. Signal research (Weeks 11–12: Feb 8 – Feb 21)
 - **5.1 Pre-register first** (`research/prereg/EVAL_PLAN.md`, committed before any validation or test day is loaded). It fixes:
@@ -174,6 +232,8 @@ Each milestone has weekly goals, a **Done when** definition (pass/fail checks), 
 
 ## Effort split check
 Weeks 1–10 and 13 are about 75% developer work. Weeks 11–12 plus the queue-model design are about 25% research. That matches the 75/25 target.
+
+Updated 2026-11-29: the expanded M4 adds an **algo dev / execution** track (order management, pre-trade risk, execution algorithms, TCA). That work is developer-side, but it's applied to trading decisions, and the TCA part is measurement-heavy, much like research. The project now targets quant dev, algo dev and quant research roles. See docs/ROLE_SKILLS.md.
 
 ## Resume bullet templates (numbers filled ONLY from RESULTS_LOG)
 - *Dev:* "Built a C++ NASDAQ ITCH 5.0 parser and order-level book; replays a full trading day (`[msgs]` messages, all symbols) at `[X]` M msgs/s, with `[p50/p99]` ns per update on `[hardware]`; `[Y]`× faster than the STL baseline from data-structure and allocator changes."
