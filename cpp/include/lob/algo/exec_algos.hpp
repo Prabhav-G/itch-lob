@@ -14,11 +14,13 @@
 //         includes our own shadow fills.
 //   PA    passive-then-aggressive (implementation-shortfall style): rests one
 //         Day order at the near touch (best bid for a buy) and re-pegs it when
-//         the touch moves. Every check it compares fills with a linear
-//         schedule s(t) = qty*(t-start)/(end-start). It crosses the spread
-//         (aggressive IOC) only for the deficit beyond a tolerance of
-//         (1-urgency)*qty, or for the whole deficit once the mid has drifted
-//         against us by more than drift_bps since arrival.
+//         the touch moves. Every check it compares fills plus aggressive
+//         children still in flight with a linear schedule
+//         s(t) = qty*(t-start)/(end-start). It crosses the spread (aggressive
+//         IOC) only for the deficit beyond a tolerance of (1-urgency)*qty, or
+//         for the whole deficit once the mid has drifted against us by more
+//         than drift_bps since arrival. The passive child is cancelled first;
+//         the crossing amount is recomputed when that cancel is confirmed.
 //         urgency 1 tracks the schedule; urgency 0 never crosses before the end.
 //
 // Common rules:
@@ -44,6 +46,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <stdexcept>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -104,10 +107,13 @@ struct ParentResult {
 
 class Runner : public oms::Algo {
  public:
+  // Parent ids must be unique and non-zero: fills are attributed to parents by id.
   Runner(Params prm, std::vector<Parent> parents) : prm_(prm) {
     res_.reserve(parents.size());
     for (auto& p : parents) {
-      by_id_[p.id] = res_.size();
+      if (p.id == 0) throw std::invalid_argument("parent id 0 is reserved");
+      if (!by_id_.emplace(p.id, res_.size()).second)
+        throw std::invalid_argument("duplicate parent id " + std::to_string(p.id));
       ParentResult r;
       r.p = std::move(p);
       res_.push_back(std::move(r));
@@ -159,10 +165,10 @@ class Runner : public oms::Algo {
         oms::terminal(v.state)) {
       // The passive child is gone (filled, re-pegged or cancelled to cross):
       // do any crossing that waited for it, then re-post at the touch.
-      if (s.pending_cross > 0) {
-        const uint64_t q = s.pending_cross;
-        s.pending_cross = 0;
-        take(o, i, q);
+      if (s.cross_pending) {
+        s.cross_pending = false;
+        const uint64_t q = cross_need(o, i);  // recomputed now, not when the cancel was sent
+        if (q > 0) take(o, i, q);
       }
       post_passive(o, i);
     }
@@ -183,7 +189,7 @@ class Runner : public oms::Algo {
   struct St {
     std::unordered_map<uint64_t, uint32_t> open;  // child id -> open qty
     uint64_t passive = 0;                         // live passive child (PA)
-    uint64_t pending_cross = 0;                   // PA: shares to cross once the passive child is gone
+    bool cross_pending = false;                   // PA: cross once the passive child is gone
     uint32_t tick_no = 0, cleanup_no = 0;
     bool end_snapped = false;
   };
@@ -300,12 +306,7 @@ class Runner : public oms::Algo {
       case Kind::kPassiveAggressive: {
         uint32_t near, far;
         touches(o, i, near, far);
-        const double elapsed = static_cast<double>(now - pr.p.start_ns) / static_cast<double>(dur);
-        const double sched = static_cast<double>(pr.p.qty) * std::min(1.0, elapsed);
-        const double deficit = sched - static_cast<double>(pr.filled);
-        const double tol = (1.0 - prm_.urgency) * static_cast<double>(pr.p.qty);
-        double cross = deficit - tol;
-        if (drifted(o, i)) cross = deficit;
+        const uint64_t cross = cross_need(o, i);
         // Re-peg: cancel the passive child if it is no longer at the near touch.
         if (s.passive) {
           const OrderView* v = o.order(s.passive);
@@ -314,15 +315,15 @@ class Runner : public oms::Algo {
             if (o.cancel(s.passive)) ++pr.cancels;
           }
         }
-        if (cross >= 1.0) {
+        if (cross > 0) {
           // The passive child holds the free quantity: cancel it first and
           // cross once it is gone (on_update), so the parent is never over-committed.
           if (s.passive) {
-            s.pending_cross = static_cast<uint64_t>(cross);
+            s.cross_pending = true;
             const OrderView* v = o.order(s.passive);
             if (v && v->state != oms::State::kPendingCancel && o.cancel(s.passive)) ++pr.cancels;
           } else {
-            take(o, i, static_cast<uint64_t>(cross));
+            take(o, i, cross);
           }
         }
         if (s.passive == 0) post_passive(o, i);
@@ -331,6 +332,23 @@ class Runner : public oms::Algo {
       }
     }
     ++s.tick_no;
+  }
+
+  // PA: shares to cross now. Deficit = schedule - filled - aggressive children
+  // still in flight (so a cross isn't repeated while it is travelling); beyond
+  // the tolerance, or all of it once the price has drifted against us.
+  uint64_t cross_need(Oms& o, size_t i) const {
+    const ParentResult& pr = res_[i];
+    const St& s = st_[i];
+    const double dur = static_cast<double>(pr.p.end_ns - pr.p.start_ns);
+    const double elapsed = static_cast<double>(o.now() - pr.p.start_ns) / dur;
+    const double sched = static_cast<double>(pr.p.qty) * std::min(1.0, elapsed);
+    uint64_t aggr_open = 0;
+    for (const auto& [id, open] : s.open) if (id != s.passive) aggr_open += open;
+    const double deficit = sched - static_cast<double>(pr.filled + aggr_open);
+    const double tol = (1.0 - prm_.urgency) * static_cast<double>(pr.p.qty);
+    const double cross = drifted(o, i) ? deficit : deficit - tol;
+    return cross >= 1.0 ? static_cast<uint64_t>(cross) : 0;
   }
 
   // PA: adverse mid move since arrival beyond drift_bps?
@@ -358,7 +376,7 @@ class Runner : public oms::Algo {
     snapshot_end(o, i);  // also for parents that completed early
     if (pr.status != Status::kActive) return;
     pr.filled_at_deadline = pr.filled;
-    st_[i].pending_cross = 0;
+    st_[i].cross_pending = false;
     pr.status = Status::kCleanup;
     cancel_all(o, i);
     if (prm_.cleanup && prm_.cleanup_tries > 0) o.timer(o.now() + prm_.cleanup_gap_ns, tag(i, kEvCleanup));

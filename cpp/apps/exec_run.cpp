@@ -131,7 +131,13 @@ int main(int argc, char** argv) {
     return 1;
   }
 
-  auto runner = std::make_unique<Runner>(prm, parents);
+  std::unique_ptr<Runner> runner;
+  try {
+    runner = std::make_unique<Runner>(prm, parents);
+  } catch (const std::exception& e) {
+    std::fprintf(stderr, "ERROR: %s\n", e.what());
+    return 1;
+  }
   auto oms = std::make_unique<lob::oms::Oms>(lob::oms::RiskLimits{}, runner.get());
   auto sim = std::make_unique<lob::sim::Simulator>(lob::sim::Config{lat_in, lat_md, fm}, oms.get());
   const auto t0 = std::chrono::steady_clock::now();

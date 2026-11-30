@@ -253,6 +253,36 @@ TEST(PassiveAggressive, UrgencyOneCrossesTheScheduleDeficit) {
   EXPECT_EQ(r.res().filled, 1000u);
 }
 
+// With latency comparable to the check interval, crossing orders are still in
+// flight at the next check. They must count toward the schedule, or PA would
+// cross the same deficit twice and run ahead of its own schedule.
+TEST(PassiveAggressive, InFlightCrossesCountTowardTheSchedule) {
+  // Second flow: the real bid disappears at t=50, so after the first cross there
+  // is no near touch to re-post at and later crosses go out directly.
+  const std::vector<Msg> with_bid = book();
+  std::vector<Msg> no_bid = book();
+  no_bid.push_back(del(50, 2));
+  const std::vector<Msg>* const flows[] = {&with_bid, &no_bid};
+  for (const std::vector<Msg>* flow : flows)
+  for (uint64_t lat : {uint64_t{0}, uint64_t{60}, uint64_t{150}, uint64_t{250}}) {
+    Params prm;
+    prm.take_bps = 0;
+    prm.kind = Kind::kPassiveAggressive;
+    prm.urgency = 1.0;
+    prm.check_ns = 100;
+    prm.cleanup = false;
+    auto r = run(*flow, prm, {buy(1000, 10, 1010)}, Config{lat, lat, FillModel::kQueue});
+    uint64_t crossed = 0;
+    for (const auto& s : r.recs(AuditEvent::kNewSent)) {
+      if (s.price != kAsk) continue;  // aggressive children only
+      crossed += s.qty;
+      // schedule at the time of sending: 1000 * (t - 10) / 1000
+      ASSERT_LE(crossed, s.time - 10) << "crossed ahead of the schedule at t=" << s.time << " lat=" << lat;
+    }
+    EXPECT_GT(crossed, 0u) << "lat=" << lat;
+  }
+}
+
 TEST(PassiveAggressive, AdverseDriftCrossesTheDeficit) {
   Params prm;
   prm.take_bps = 0;  // children at the far touch exactly
@@ -311,6 +341,12 @@ TEST(Algo, SkipsUnknownSymbolsAndOneSidedBooks) {
   EXPECT_EQ(r.res(1).status, Status::kSkipped);
   EXPECT_EQ(r.res(1).skip_reason, "no two-sided quote at arrival");
   EXPECT_EQ(r.oms->stats().sent, 0u);
+}
+
+TEST(Algo, RejectsDuplicateOrZeroParentIds) {
+  Params prm;
+  EXPECT_THROW(Runner(prm, {buy(100, 10, 100), buy(100, 200, 300)}), std::invalid_argument);
+  EXPECT_THROW(Runner(prm, {Parent{0, "ALGO", Side::kBid, 100, 10, 100}}), std::invalid_argument);
 }
 
 // ---------------- property test ----------------
