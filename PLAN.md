@@ -164,7 +164,7 @@ Everything below uses the same replayed Nasdaq day and the M2 book, so it extend
 - **Determinism:** the same input, config and seed give a byte-identical event log, checked by hash.
 
 **4c. Order management and pre-trade risk.**
-- A strategy-side **order state machine**: PendingNew → Acked → PartiallyFilled → Filled, Cancelled or Rejected, plus pending-cancel and pending-replace states, with every illegal transition rejected and tested.
+- A strategy-side **order state machine**: PendingNew → Acked → PartiallyFilled → Filled, Cancelled or Rejected, plus a PendingCancel state, with every illegal transition rejected and tested. *(Done 2026-11-30. There's no PendingReplace state because the simulator has no native replace, so a replace is cancel + new order.)*
 - **Pre-trade risk checks:** maximum order size, maximum position, a price band around the current BBO, a message-rate throttle and a kill switch. Each check has tests that try to breach it.
 - An **audit log** of every order state change (binary records), from which every trade can be reconstructed.
 

@@ -70,6 +70,14 @@ In memory, full decoding is 5.2× faster than the fastest way of getting the byt
 | Latency sensitivity | no change at 100 µs; fill rate falls from 87.9% to 87.6% at 100 ms | R-042 |
 | Property test: every fill traced to its cause and within budget (150 random runs, all models) | **0 violations**; full-day reruns identical | R-044, R-045 |
 
+### Order management and pre-trade risk (M4c)
+
+| Check | Result | Log |
+|---|---|---|
+| Order state machine vs a hand-written truth table | all 49 (state, event) pairs match | R-047 |
+| Risk limits under random flow, limits and strategies (size, worst-case position incl. open orders, price band, open orders, throttle, kill switch) | **0 breaches** in 40 random runs (4,767 fills, 13,385 risk rejects); 3 seeded bugs caught | R-047 |
+| Audit log reconstructs positions and fills; C++ and Python readers agree | exact match | R-047, R-048 |
+
 **Takeaways:**
 - **No single winner.** `vec` has the best throughput and median, but `open` has the best p99.9. Inserting into a sorted vector shifts elements when a book is deep, which shows up in the tail of adds and replaces (R-025).
 - The worst single messages (63–345 ms, all adds) are consistent with a one-time hash index resize while millions of orders are live. In isolation, that resize takes 34–49 ms (R-026). Pre-sizing the index is the obvious fix and hasn't been done yet.

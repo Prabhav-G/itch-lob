@@ -127,3 +127,31 @@ On a probe of 800 passive orders, these give 81.6%, 87.9% and 89.0% of shares fi
 - venues other than Nasdaq
 - the reopening auction after a halt.
 - Our own consumption of a real order isn't subtracted from the queue ahead of a later passive shadow order resting behind that same real order. The result is conservative (it can fill later than it should). It only happens when a strategy takes liquidity at a level and then rests on the same side at that same level; one-sided execution algorithms don't do this. A shadow order resting through a halt isn't filled by the reopening cross, because cross executions can't be attributed to particular orders. It can still fill once continuous trading resumes. There's also no ground truth for orders that never existed, so fill rates are model estimates bounded by the pessimistic and optimistic models.
+
+## 5. Order management and pre-trade risk (M4c)
+
+The order management system (`cpp/include/lob/oms/`) sits between a strategy and the simulator. Every order goes through pre-trade risk checks and a strict state machine, and every event goes into a binary audit log.
+
+**State machine** (`order_state.hpp`): PendingNew → Acked → PartiallyFilled → Filled, plus PendingCancel, Cancelled and Rejected. It handles the races a real order flow has:
+- a cancel sent before the ack arrives
+- fills arriving while a cancel is pending
+- a cancel rejected because the last fill, an IOC remainder or a reject got there first.
+
+Any other (state, event) pair is illegal: it's counted and logged, and the state doesn't change. Fills always update positions, because the exchange's record is the truth. The transition function is tested against a hand-written truth table covering all 49 pairs.
+
+**Risk checks**, run in order before an order reaches the exchange:
+
+| Check | Rule |
+|---|---|
+| kill switch | blocks new orders; `kill()` also cancels every open order |
+| bad order | zero quantity or price |
+| order size | quantity ≤ `max_order_qty` |
+| max open orders | open orders < `max_open_orders` |
+| throttle | new orders + cancels in the last window < `max_msgs`. Cancels are counted but never blocked, because they reduce risk. |
+| position | **worst case**: if this order and every open order on its side in the symbol filled, the absolute position would stay ≤ `max_position` |
+| reference price | some quote must exist in the symbol |
+| price band | price within `price_band_bps` of the mid (or of the one side present) |
+
+**Audit log** (`audit_log.hpp`): 56-byte little-endian records, one per event: new, risk reject, ack, fill, cancel sent, cancelled, rejected, cancel rejected, illegal, kill. Each record carries the time, the ids, the price and quantity, the position and the state after the event. Positions and per-order fills can be rebuilt from the log alone. A separately written Python reader (`python/lobref/audit_log.py`) reproduces the C++ OMS's own state on a test scenario (R-048), and the TCA in 4e will read this log.
+
+**Evidence** (R-047): a property test over random flow, random limits, random strategies and random kill-switch timing found 0 limit breaches, 0 illegal transitions and no orders after a kill, across 4,767 fills and 13,385 risk rejects. Three seeded bugs are each caught twice, by a targeted test and by the property test.
