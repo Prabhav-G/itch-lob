@@ -2,7 +2,7 @@
 
 A C++20 parser for Nasdaq TotalView-ITCH 5.0 (the binary message-by-message market data feed) and an order-level limit order book rebuilt from it for every symbol. Both are verified on a full trading day of real Nasdaq data and benchmarked on stated hardware.
 
-Done so far: the parser and the order book, each checked against an independently written Python implementation on a full trading day, with four book designs compared head to head and fuzzing under sanitizers; a price-time matching engine; an event-driven execution simulator that replays the real day with exact queue positions; and an order management system with pre-trade risk checks and a binary audit log. Execution algorithms (TWAP, POV, passive-then-aggressive) run on a saved set of parent orders. Still to come: transaction cost analysis with confidence intervals (M4e) and order-flow-imbalance research (M5). See [PLAN.md](PLAN.md).
+Done so far: the parser and the order book, each checked against an independently written Python implementation on a full trading day, with four book designs compared head to head and fuzzing under sanitizers; a price-time matching engine; an event-driven execution simulator that replays the real day with exact queue positions; and an order management system with pre-trade risk checks and a binary audit log. Execution algorithms (TWAP, POV, passive-then-aggressive) run on a saved set of parent orders, and a transaction cost analysis rebuilds their costs from the audit log with bootstrap confidence intervals. Still to come: order-flow-imbalance research (M5). See [PLAN.md](PLAN.md).
 
 ## Results (dev day: Nasdaq ITCH file `S112825-v50`, Fri 2025-11-28, half trading day)
 
@@ -85,7 +85,16 @@ In memory, full decoding is 5.2× faster than the fastest way of getting the byt
 | Property test (216 random runs: 3 algorithms × 3 fill models × 2 latencies): a parent is never over-committed, children stay in its window and on its side, the log attributes every fill | **0 violations**; 10 planted bugs each caught | R-050, R-052 |
 | TWAP / POV / passive-then-aggressive, 18 full-day runs (all fill models, 0 and 1 ms) | all 100 parents completed by the deadline in every run; 0 risk rejects; book hash unchanged; reruns byte-identical; an independent Python check of the audit logs agrees on every parent | R-051, R-052 |
 | Passive share of filled shares, passive-then-aggressive (trade-through / queue / touch model) | **98.9% / 99.8% / 99.9%** | R-051 |
-| Cost vs arrival mid, share-weighted, queue model, 0 latency (TWAP / POV / PA; positive = paid more than the benchmark) | **2.44 / 1.64 / 1.72 bps**; vs interval VWAP +0.39 / −0.40 / −0.31 bps. One day, no confidence intervals yet (M4e) | R-051 |
+| Cost vs arrival mid, share-weighted, queue model, 0 latency (TWAP / POV / PA; positive = paid more than the benchmark) | **2.44 / 1.64 / 1.72 bps**; vs interval VWAP +0.39 / −0.40 / −0.31 bps. Confidence intervals in the TCA table below | R-051 |
+
+### Transaction cost analysis (M4e, same 18 runs; 95% bootstrap CIs over the 100 parents)
+
+| Measure | Result | Log |
+|---|---|---|
+| Implementation shortfall vs arrival mid, queue model, 0 latency (TWAP / POV / PA) | **2.44 [−0.29, 5.26] / 1.64 [0.10, 3.20] / 1.72 [0.49, 3.18] bps**; fill rate 100% and opportunity cost 0 in all 18 runs | R-054 |
+| Paired differences on the same parents (POV−TWAP / PA−TWAP / PA−POV) | −0.80 [−3.65, 2.23] / −0.72 [−3.91, 2.61] / +0.08 [−0.87, 1.18] bps: **no algorithm is distinguishable on total cost from one day** | R-054 |
+| Spread paid (vs mid at each fill): TWAP / POV / PA | 0.92 / 1.02 / 0.32 bps; **PA pays 0.60 [0.43, 0.77] bps less than TWAP**, same sign under all three fill models. The rest of the cost is timing: the mid moving between arrival and fill | R-054 |
+| PA's passive fills, effective half-spread vs fill-time mid | **+0.32 [0.21, 0.42] bps: no spread earned.** 85% of passive shares filled only after the market reached or passed the resting price; re-pegging every 10 ms instead of every 1 s lowers spread paid by 0.25 [0.17, 0.33] bps | R-055 |
 
 **Takeaways:**
 - **No single winner.** `vec` has the best throughput and median, but `open` has the best p99.9. Inserting into a sorted vector shifts elements when a book is deep, which shows up in the tail of adds and replaces (R-025).

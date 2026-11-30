@@ -1,0 +1,10 @@
+Planted bugs in python/lobref/tca.py, each run against python/tests/test_tca.py (excluding the logged-run test); 2026-11-30.
+opp cost charged on filled instead of unfilled shares   => caught (1 failed)
+quote sum not halved (mid = bid + ask)                  => caught (2 failed)
+spread component not side-signed                        => caught (2 failed)
+IS not scaled by the filled fraction                    => caught (2 failed)
+CI lower bound = minimum draw                           => caught (1 failed)
+cluster bootstrap draws single parents (= iid)          => NOT caught by the width test; added test_cluster_resamples_are_whole_symbols => caught (1 failed)
+cluster bootstrap draws one symbol too few              => caught (1 failed)
+fills without a two-sided quote not excluded            => caught (1 failed)
+unweighted instead of share-weighted mean               => caught (1 failed)

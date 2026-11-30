@@ -152,7 +152,7 @@ Any other (state, event) pair is illegal: it's counted and logged, and the state
 | reference price | some quote must exist in the symbol |
 | price band | price within `price_band_bps` of the mid (or of the one side present) |
 
-**Audit log** (`audit_log.hpp`): 56-byte little-endian records, one per event: new, risk reject, ack, fill, cancel sent, cancelled, rejected, cancel rejected, illegal, kill. Each record carries the time, the ids, the price and quantity, the position and the state after the event. Positions and per-order fills can be rebuilt from the log alone. A separately written Python reader (`python/lobref/audit_log.py`) reproduces the C++ OMS's own state on a test scenario (R-048), and the TCA in 4e will read this log.
+**Audit log** (`audit_log.hpp`): 56-byte little-endian records, one per event: new, risk reject, ack, fill, cancel sent, cancelled, rejected, cancel rejected, illegal, kill. Each record carries the time, the ids, the price and quantity, the position and the state after the event. Positions and per-order fills can be rebuilt from the log alone. A separately written Python reader (`python/lobref/audit_log.py`) reproduces the C++ OMS's own state on a test scenario (R-048), and the TCA (§7) reads this log.
 
 **Evidence** (R-047): a property test over random flow, random limits, random strategies and random kill-switch timing found 0 limit breaches, 0 illegal transitions and no orders after a kill, across 4,767 fills and 13,385 risk rejects. Three seeded bugs are each caught twice, by a targeted test and by the property test.
 
@@ -171,12 +171,12 @@ Any other (state, event) pair is illegal: it's counted and logged, and the state
 - **Aggressive children** are IOCs limited to `take_bps` (default 5) through the far touch, rounded to a whole cent toward the touch, so they can take several levels when the top is thin. The first version took the top level only. On the dev day that left TWAP with 29% of shares unfilled at the deadline, concentrated in high-priced names (META 41% filled by the deadline): their displayed top of book is often 1–40 shares.
 - **The far touch excludes shares the strategy already took.** The simulator replays the real book, which doesn't know about our aggressive fills, so `Simulator::available()` returns the best contra level that still has untaken shares. Without it, a TWAP that emptied the best ask would keep sending IOCs at that level and fill nothing.
 - **Nothing is sent** while the symbol isn't in continuous trading or the needed side of the book is empty.
-- **At the deadline** every open child is cancelled. With cleanup on (default), up to 10 IOCs follow 100 ms apart, each limited to `sweep_bps` (default 20) through the far touch. Whatever is still unfilled is reported, and the TCA charges it as opportunity cost.
+- **At the deadline** every open child is cancelled. With cleanup on (default), up to 10 IOCs follow 100 ms apart, each limited to `sweep_bps` (default 20) through the far touch. Whatever is still unfilled is reported, and the TCA charges it as opportunity cost at the deadline mid (§7).
 - **Market benchmarks** come from the simulator: the arrival bid/ask at the window start, and the cumulative traded volume and notional at the start and at the deadline (interval VWAP = Δnotional / Δvolume). The deadline snapshot is taken even when a parent finishes early, so the VWAP window is always [start, end]. E executions are valued at the resting order's price, C at their execution price, P at their price.
 
 **Parent set** (`config/parents_dev_s1.csv`, from `scripts/make_parents.py --seed 1 --n 100`): 100 parents in 10 liquid names, side 50/50, size log-uniform 200–5,000 shares, windows of 5, 10 or 20 minutes starting 09:45–12:20. Parents in the same symbol never overlap; `exec_run` refuses a file where they do. Sizes are **not** scaled to each symbol's volume, because scaling with the same day's volume would use information not available before trading. Every algorithm runs on these same parents, so comparisons are paired.
 
-**Outputs** (`exec_run`): the audit log (every child and fill) and a per-parent CSV (the parent, the market snapshots, and what was filled, when and how). The TCA (M4e) recomputes everything from these two files.
+**Outputs** (`exec_run`): the audit log (every child and fill) and a per-parent CSV (the parent, the market snapshots, and what was filled, when and how). The TCA (§7) recomputes everything from these two files; the CSV also carries the quote at the deadline and at each fill (R-053).
 
 **Evidence** (R-050 to R-052):
 - 16 tests, including a property test over 216 random runs: 3 algorithms × 3 fill models × 2 latencies on 12 random flows with halts. With random parameters it never over-commits a parent, never sends a child outside the parent's window or on the wrong side, and the audit log attributes every fill to its parent. Reruns are byte-identical.
@@ -189,3 +189,39 @@ Any other (state, event) pair is illegal: it's counted and logged, and the state
 - No market impact: the replayed market doesn't react to our orders. Aggressive fills are therefore optimistic for large parents, and PA's passive fills depend on the fill model.
 - Passive fills under the queue model come from R-039's FIFO evidence; the trade-through and touch models bracket them.
 - VWAP waits for a second day (M5) so its volume curve isn't taken from the day being traded.
+
+## 7. Transaction cost analysis (M4e)
+
+`python/lobref/tca.py` reads two files per run and nothing else:
+- **The audit log**, for fills. Fill shares, notional, and the passive/aggressive split are rebuilt by `exec_check`, which must pass first: no over-commit, nothing outside a window, and log and CSV agree.
+- **The results CSV**, for market benchmarks: the arrival quote, the quote at the deadline, interval volume and notional, and, per parent, the sum over fills of qty × (bid + ask) of the real book when the fill happened. The fill-time quote is taken before the message that caused the fill is applied (R-053).
+
+**Per parent** (s = +1 buy, −1 sell; Q qty, F filled, U = Q − F; N fill notional; A arrival mid; E deadline mid; V interval VWAP; M = Σ qty × mid at fill):
+
+| Measure | Definition |
+|---|---|
+| Implementation shortfall | s·((N − F·A) + U·(E − A)) / (Q·A); unfilled shares are charged at the deadline mid (opportunity cost) |
+| Spread paid + timing | spread = s·(N − M)/(F·A), timing = s·(M/F − A)/A; they add up exactly to the cost of the filled shares |
+| Effective half-spread, passive and aggressive | s·(N_k − M_k)/M_k per fill kind; negative means spread was earned |
+| vs interval VWAP | s·(N/F − V)/V. The market VWAP never includes our fills, since shadow orders don't trade in the replay |
+| Fill rate, by the end and by the deadline; passive share | |
+
+**Statistics:**
+- Run figures are share-weighted means, the weighting `exec_run` prints.
+- Confidence intervals are 95% percentile bootstrap intervals (B = 10,000, seed 1), resampling the 100 parents.
+- Every run uses the same resample indices, and algorithms are compared by per-parent paired differences on the same parents. Pairing removes the price moves common to both, which dominate single-run intervals (per-parent sd ≈ 14 bps).
+- A bootstrap over symbols (resampling whole names) is reported alongside. On these runs it came out narrower, for no cause I could establish (buy and sell means within a symbol are uncorrelated). With 10 symbols it's imprecise, so the parent-level interval is the one quoted.
+
+**What it found on the dev day (R-054, R-055):**
+- **Total cost:** no algorithm is distinguishable from another on total cost. The paired intervals are about ±3 bps against differences under 1 bp.
+- **Spread paid:** distinguishable. Passive-then-aggressive pays about 0.6 bps less spread than TWAP. The difference has the same sign under all three fill models.
+- **PA's passive fills still don't earn the spread.** Measured against the real book's mid, their effective half-spread is +0.32 bps. Two reasons:
+  - PA re-pegs only on its 1 s check. Most of its passive fills are crossing adds or trade-throughs, i.e. fills after the market has reached or passed a stale price.
+  - The real book never contains our order. When the order sits inside the real spread, the measured mid is below a buy's price.
+
+  Re-pegging every 10 ms cuts the half-spread to +0.07 [−0.02, 0.17] bps.
+
+**Limitations:**
+- One day, and every parent filled, so opportunity cost is tested only on synthetic cases.
+- Costs are in bps of each parent's arrival mid, share-weighted across names priced about $38 to $646 at arrival.
+- No market impact (§4, §6).

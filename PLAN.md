@@ -176,7 +176,7 @@ Everything below uses the same replayed Nasdaq day and the M2 book, so it extend
 
 *(Done 2026-11-30: TWAP, POV and passive-then-aggressive, run on 100 saved parents under all three fill models at 0 and 1 ms; R-050, R-051; rules in docs/DESIGN.md §6. Aggressive children may walk the book up to `take_bps` through the touch, and the far touch excludes shares the strategy already took. Both were added after the first full-day run showed TWAP stuck on thin top-of-book levels.)*
 
-**4e. Transaction cost analysis (Python, from the audit log).** Measured per parent order:
+**4e. Transaction cost analysis (Python, from the audit log).** *(Done 2026-11-30: `python/lobref/tca.py`; R-053 to R-055; method in docs/DESIGN.md §7.)* Measured per parent order:
 - implementation shortfall vs the arrival mid
 - slippage vs interval VWAP
 - spread paid, fill rate, passive fill share

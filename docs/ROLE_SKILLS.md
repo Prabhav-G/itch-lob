@@ -23,7 +23,7 @@ Both kinds were used. Treat the table as a summary of common patterns, not a sta
 | Order book data structures. An interview report describes Optiver live-coding a single-symbol order book. | M2: four book designs compared on a real day |
 | Order management and order lifecycle (Liquidnet, AlgoQuant) | M4c order state machine with tested transitions |
 | Execution algorithms, benchmark tracking (Liquidnet; execution references) | M4d TWAP, POV, passive-then-aggressive, VWAP |
-| Transaction cost analysis: implementation shortfall, slippage, fill rates | M4e TCA from the audit log |
+| Transaction cost analysis: implementation shortfall, slippage, fill rates | M4e TCA from the audit log, bootstrap CIs, paired algorithm comparisons (R-054) |
 | Simulation and back-testing of strategies (Liquidnet; the HRT algo developer FAQ mentions backtesting) | M4b event-driven simulator with queue-position and latency models |
 | Market microstructure, order types (Liquidnet) | M2 analysis (halts, pauses, crossed books, replace semantics); M4a order types |
 | Risk and compliance controls in execution flows; audit trails (AlgoQuant; execution references) | M4c pre-trade risk checks and the audit log |
