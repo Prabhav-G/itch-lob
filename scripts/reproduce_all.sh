@@ -44,4 +44,7 @@ build/release/match_bench throughput 10000000 10 1 | tee "$RUN/match-bench/throu
 build/release/match_bench latency 10000000 1 1 | tee "$RUN/match-bench/latency.txt"
 echo "### 7. execution algorithms (M4d; ~10 min, writes its own results/raw/m4d-* directory)"
 scripts/run_exec_algos.sh "$GZ" | tee "$RUN/exec-algos.txt"
+echo "### 8. transaction cost analysis of those runs (M4e)"
+M4D=$(tail -1 "$RUN/exec-algos.txt" | sed 's/^DONE //')
+(cd python && uv run python -m lobref.tca "../$M4D" --out "../$M4D/tca") | tee "$RUN/tca.txt"
 echo "### done: $RUN"

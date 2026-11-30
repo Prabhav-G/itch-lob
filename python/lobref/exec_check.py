@@ -47,6 +47,7 @@ def check(audit_path: str, results_path: str, tail_ns: int = 1_000_000_000) -> d
     notional = defaultdict(int)
     passive = defaultdict(int)
     aggressive = defaultdict(int)
+    aggressive_notional = defaultdict(int)
     child_open: dict[int, int] = {}
     open_by_parent = defaultdict(int)
     children = defaultdict(int)
@@ -78,6 +79,8 @@ def check(audit_path: str, results_path: str, tail_ns: int = 1_000_000_000) -> d
                 filled[r.tag] += r.qty
                 notional[r.tag] += r.qty * r.price
                 (aggressive if r.reason == 1 else passive)[r.tag] += r.qty
+                if r.reason == 1:
+                    aggressive_notional[r.tag] += r.qty * r.price
     for pid, p in parents.items():
         for name, mine in (("filled", filled[pid]), ("fill_notional", notional[pid]),
                            ("passive_shares", passive[pid]), ("aggressive_shares", aggressive[pid]),
@@ -114,6 +117,12 @@ def check(audit_path: str, results_path: str, tail_ns: int = 1_000_000_000) -> d
         "cost_vs_arrival_mid_bps": w_arr / sh if sh else 0.0,
         "cost_vs_interval_vwap_bps": w_vwap / sh_vwap if sh_vwap else 0.0,
         "errors": errors,
+        # per parent, from the audit log alone (used by lobref.tca)
+        "per_parent": {pid: {"filled": filled[pid], "fill_notional": notional[pid],
+                             "passive_shares": passive[pid], "aggressive_shares": aggressive[pid],
+                             "aggressive_notional": aggressive_notional[pid],
+                             "passive_notional": notional[pid] - aggressive_notional[pid]}
+                       for pid in parents},
     }
 
 
@@ -125,6 +134,7 @@ def main() -> int:
     a = ap.parse_args()
     out = check(a.audit, a.results, a.tail_ns)
     errs = out.pop("errors")
+    out.pop("per_parent")
     print(" ".join(f"{k}={v:.6f}" if isinstance(v, float) else f"{k}={v}" for k, v in out.items()),
           f"errors={len(errs)}")
     for e in errs[:20]:
