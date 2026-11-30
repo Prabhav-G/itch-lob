@@ -2,7 +2,7 @@
 
 A C++20 parser for Nasdaq TotalView-ITCH 5.0 (the binary message-by-message market data feed) and an order-level limit order book rebuilt from it for every symbol. Both are verified on a full trading day of real Nasdaq data and benchmarked on stated hardware.
 
-Done so far: the parser and the order book, each checked against an independently written Python implementation on a full trading day, with four book designs compared head to head and fuzzing under sanitizers; a price-time matching engine; an event-driven execution simulator that replays the real day with exact queue positions; and an order management system with pre-trade risk checks and a binary audit log. Still to come: execution algorithms with transaction cost analysis (M4d, M4e) and order-flow-imbalance research (M5). See [PLAN.md](PLAN.md).
+Done so far: the parser and the order book, each checked against an independently written Python implementation on a full trading day, with four book designs compared head to head and fuzzing under sanitizers; a price-time matching engine; an event-driven execution simulator that replays the real day with exact queue positions; and an order management system with pre-trade risk checks and a binary audit log. Execution algorithms (TWAP, POV, passive-then-aggressive) run on a saved set of parent orders. Still to come: transaction cost analysis with confidence intervals (M4e) and order-flow-imbalance research (M5). See [PLAN.md](PLAN.md).
 
 ## Results (dev day: Nasdaq ITCH file `S112825-v50`, Fri 2025-11-28, half trading day)
 
@@ -77,6 +77,15 @@ In memory, full decoding is 5.2× faster than the fastest way of getting the byt
 | Order state machine vs a hand-written truth table | all 49 (state, event) pairs match | R-047 |
 | Risk limits under random flow, limits and strategies (size, worst-case position incl. open orders, price band, open orders, throttle, kill switch) | **0 breaches** in 40 random runs (4,767 fills, 13,385 risk rejects); 3 seeded bugs caught | R-047 |
 | Audit log reconstructs positions and fills; C++ and Python readers agree | exact match | R-047, R-048 |
+
+### Execution algorithms (M4d, 100 saved parent orders, 152,500 shares, full day)
+
+| Check | Result | Log |
+|---|---|---|
+| Property test (216 random runs: 3 algorithms × 3 fill models × 2 latencies): a parent is never over-committed, children stay in its window and on its side, the log attributes every fill | **0 violations**; 8 planted bugs each caught | R-050 |
+| TWAP / POV / passive-then-aggressive, 18 full-day runs (all fill models, 0 and 1 ms) | all 100 parents completed by the deadline in every run; 0 risk rejects; book hash unchanged; reruns byte-identical | R-051 |
+| Passive share of filled shares, passive-then-aggressive (trade-through / queue / touch model) | **98.9% / 99.8% / 99.9%** | R-051 |
+| Cost vs arrival mid, share-weighted, queue model, 0 latency (TWAP / POV / PA; positive = paid more than the benchmark) | **2.44 / 1.64 / 1.72 bps**; vs interval VWAP +0.39 / −0.40 / −0.31 bps. One day, no confidence intervals yet (M4e) | R-051 |
 
 **Takeaways:**
 - **No single winner.** `vec` has the best throughput and median, but `open` has the best p99.9. Inserting into a sorted vector shifts elements when a book is deep, which shows up in the tail of adds and replaces (R-025).

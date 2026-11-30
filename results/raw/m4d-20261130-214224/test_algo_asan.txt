@@ -1,0 +1,47 @@
+Running main() from /Users/prabhavgoel/Desktop/Quant_Project/build/asan/_deps/googletest-src/googletest/src/gtest_main.cc
+[==========] Running 14 tests from 4 test suites.
+[----------] Global test environment set-up.
+[----------] 4 tests from Twap
+[ RUN      ] Twap.EqualSlicesOnSchedule
+[       OK ] Twap.EqualSlicesOnSchedule (38 ms)
+[ RUN      ] Twap.ShortfallCarriesOverAndSkipsSharesAlreadyTaken
+[       OK ] Twap.ShortfallCarriesOverAndSkipsSharesAlreadyTaken (34 ms)
+[ RUN      ] Twap.AggressiveChildWalksUpToTakeBpsThroughTheTouch
+[       OK ] Twap.AggressiveChildWalksUpToTakeBpsThroughTheTouch (34 ms)
+[ RUN      ] Twap.NothingSentWhileHalted
+[       OK ] Twap.NothingSentWhileHalted (32 ms)
+[----------] 4 tests from Twap (139 ms total)
+
+[----------] 2 tests from Pov
+[ RUN      ] Pov.TracksParticipationOfMarketVolume
+[       OK ] Pov.TracksParticipationOfMarketVolume (34 ms)
+[ RUN      ] Pov.NeverExceedsParentQuantity
+[       OK ] Pov.NeverExceedsParentQuantity (37 ms)
+[----------] 2 tests from Pov (72 ms total)
+
+[----------] 5 tests from PassiveAggressive
+[ RUN      ] PassiveAggressive.UrgencyZeroRestsUntilTheDeadlineThenSweeps
+[       OK ] PassiveAggressive.UrgencyZeroRestsUntilTheDeadlineThenSweeps (42 ms)
+[ RUN      ] PassiveAggressive.RepegsWhenTheTouchMoves
+[       OK ] PassiveAggressive.RepegsWhenTheTouchMoves (60 ms)
+[ RUN      ] PassiveAggressive.UrgencyOneCrossesTheScheduleDeficit
+[       OK ] PassiveAggressive.UrgencyOneCrossesTheScheduleDeficit (48 ms)
+[ RUN      ] PassiveAggressive.AdverseDriftCrossesTheDeficit
+[       OK ] PassiveAggressive.AdverseDriftCrossesTheDeficit (40 ms)
+[ RUN      ] PassiveAggressive.SellSideMirrors
+[       OK ] PassiveAggressive.SellSideMirrors (37 ms)
+[----------] 5 tests from PassiveAggressive (230 ms total)
+
+[----------] 3 tests from Algo
+[ RUN      ] Algo.WindowSnapshotRunsToTheDeadlineEvenAfterEarlyCompletion
+[       OK ] Algo.WindowSnapshotRunsToTheDeadlineEvenAfterEarlyCompletion (50 ms)
+[ RUN      ] Algo.SkipsUnknownSymbolsAndOneSidedBooks
+[       OK ] Algo.SkipsUnknownSymbolsAndOneSidedBooks (38 ms)
+[ RUN      ] Algo.PropertyNeverOvercommittedAndLogAttributesEveryFill
+algo property totals: runs=216 children=14410 fills=31664 completed_parents=1359
+[       OK ] Algo.PropertyNeverOvercommittedAndLogAttributesEveryFill (15448 ms)
+[----------] 3 tests from Algo (15537 ms total)
+
+[----------] Global test environment tear-down
+[==========] 14 tests from 4 test suites ran. (15980 ms total)
+[  PASSED  ] 14 tests.

@@ -155,3 +155,36 @@ Any other (state, event) pair is illegal: it's counted and logged, and the state
 **Audit log** (`audit_log.hpp`): 56-byte little-endian records, one per event: new, risk reject, ack, fill, cancel sent, cancelled, rejected, cancel rejected, illegal, kill. Each record carries the time, the ids, the price and quantity, the position and the state after the event. Positions and per-order fills can be rebuilt from the log alone. A separately written Python reader (`python/lobref/audit_log.py`) reproduces the C++ OMS's own state on a test scenario (R-048), and the TCA in 4e will read this log.
 
 **Evidence** (R-047): a property test over random flow, random limits, random strategies and random kill-switch timing found 0 limit breaches, 0 illegal transitions and no orders after a kill, across 4,767 fills and 13,385 risk rejects. Three seeded bugs are each caught twice, by a targeted test and by the property test.
+
+## 6. Execution algorithms (M4d)
+
+`cpp/include/lob/algo/exec_algos.hpp` works **parent orders** ("sell 2,300 META between 09:45:13 and 09:55:13") by sending child orders through the OMS, so every child passes the risk checks and lands in the audit log, tagged with its parent's id.
+
+| Algorithm | Rule |
+|---|---|
+| TWAP | N equal slices (default 20). At slice k the target is qty·(k+1)/N; the shortfall goes out as an aggressive IOC and anything unfilled carries to the next slice. |
+| POV | Every check (default 1 s): target = rate/(1−rate) × market shares traded since the start, so our share of all volume, ours included, is `rate` (default 10%). Market volume is E + C + P executions; crosses and our own shadow fills aren't included. |
+| Passive-then-aggressive (PA) | Rests one Day order at the near touch and re-pegs it when the touch moves, in either direction. Each check compares fills with a linear schedule; it crosses only for the deficit beyond (1 − urgency)·qty, or for the whole deficit once the mid has moved more than `drift_bps` against it since arrival. Urgency 1 tracks the schedule; urgency 0 never crosses before the deadline. |
+
+**Rules shared by all three:**
+- **Never over-committed.** A child is sized at most qty − filled − outstanding, where outstanding counts every child that isn't terminal yet, including pending cancels, which can still fill. PA cancels its passive child *before* crossing, and crosses once the cancel is confirmed.
+- **Aggressive children** are IOCs limited to `take_bps` (default 5) through the far touch, rounded to a whole cent toward the touch, so they can take several levels when the top is thin. The first version took the top level only. On the dev day that left TWAP with 29% of shares unfilled at the deadline, concentrated in high-priced names (META 41% filled by the deadline): their displayed top of book is often 1–40 shares.
+- **The far touch excludes shares the strategy already took.** The simulator replays the real book, which doesn't know about our aggressive fills, so `Simulator::available()` returns the best contra level that still has untaken shares. Without it, a TWAP that emptied the best ask would keep sending IOCs at that level and fill nothing.
+- **Nothing is sent** while the symbol isn't in continuous trading or the needed side of the book is empty.
+- **At the deadline** every open child is cancelled. With cleanup on (default), up to 10 IOCs follow 100 ms apart, each limited to `sweep_bps` (default 20) through the far touch. Whatever is still unfilled is reported, and the TCA charges it as opportunity cost.
+- **Market benchmarks** come from the simulator: the arrival bid/ask at the window start, and the cumulative traded volume and notional at the start and at the deadline (interval VWAP = Δnotional / Δvolume). The deadline snapshot is taken even when a parent finishes early, so the VWAP window is always [start, end]. E executions are valued at the resting order's price, C at their execution price, P at their price.
+
+**Parent set** (`config/parents_dev_s1.csv`, from `scripts/make_parents.py --seed 1 --n 100`): 100 parents in 10 liquid names, side 50/50, size log-uniform 200–5,000 shares, windows of 5, 10 or 20 minutes starting 09:45–12:20. Parents in the same symbol never overlap; `exec_run` refuses a file where they do. Sizes are **not** scaled to each symbol's volume, because scaling with the same day's volume would use information not available before trading. Every algorithm runs on these same parents, so comparisons are paired.
+
+**Outputs** (`exec_run`): the audit log (every child and fill) and a per-parent CSV (the parent, the market snapshots, and what was filled, when and how). The TCA (M4e) recomputes everything from these two files.
+
+**Evidence** (R-050, R-051):
+- 14 tests, including a property test over 216 random runs: 3 algorithms × 3 fill models × 2 latencies on 12 random flows with halts. With random parameters it never over-commits a parent, never sends a child outside the parent's window or on the wrong side, and the audit log attributes every fill to its parent. Reruns are byte-identical.
+- 8 planted bugs are each caught by the test written for that rule.
+- On the full day, every run leaves the replayed book hash unchanged, and every rerun is byte-identical.
+
+**Limitations:**
+- One day, 100 parents.
+- No market impact: the replayed market doesn't react to our orders. Aggressive fills are therefore optimistic for large parents, and PA's passive fills depend on the fill model.
+- Passive fills under the queue model come from R-039's FIFO evidence; the trade-through and touch models bracket them.
+- VWAP waits for a second day (M5) so its volume curve isn't taken from the day being traded.

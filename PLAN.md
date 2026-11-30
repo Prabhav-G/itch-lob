@@ -174,6 +174,8 @@ Everything below uses the same replayed Nasdaq day and the M2 book, so it extend
 - **Passive-then-aggressive (IS-style):** rest at the touch and cross the spread as the deadline nears or the price drifts, with an urgency parameter.
 - **VWAP:** follows a volume curve estimated from a **different** day, never the day being traded, to avoid look-ahead. It needs a second downloaded day, so it lands once the M5 data is in.
 
+*(Done 2026-11-30: TWAP, POV and passive-then-aggressive, run on 100 saved parents under all three fill models at 0 and 1 ms; R-050, R-051; rules in docs/DESIGN.md §6. Aggressive children may walk the book up to `take_bps` through the touch, and the far touch excludes shares the strategy already took. Both were added after the first full-day run showed TWAP stuck on thin top-of-book levels.)*
+
 **4e. Transaction cost analysis (Python, from the audit log).** Measured per parent order:
 - implementation shortfall vs the arrival mid
 - slippage vs interval VWAP
@@ -196,7 +198,7 @@ Each algorithm runs on the same randomized set of parent orders (fixed seed; sym
 - Position always equals the sum of fills. No risk limit is ever exceeded, which is a property test over random strategies.
 - Every illegal state transition is rejected.
 - Determinism hash is equal across reruns.
-- The TCA numbers recompute from the audit log alone.
+- The TCA numbers recompute from the audit log (fills) plus the per-parent results file (market benchmarks: arrival quote, interval volume and notional), with no other input.
 
 **Measured outputs:**
 - matching engine p50/p99 latency and throughput
