@@ -67,6 +67,17 @@ scripts/verify_day.sh data/raw/S112825-v50.txt.gz  # C++ vs Python full-day cros
 scripts/run_bench.sh  data/raw/S112825-v50.txt.gz  # benchmarks, raw output in results/raw/
 ```
 
+**Freeing disk space.** All bulky market data lives in `data/raw/` and `data/derived/`, and both are gitignored. One script deletes it:
+
+```bash
+scripts/cleanup_data.sh                  # dry run: lists files and total size
+scripts/cleanup_data.sh --bin-only --yes # delete only the uncompressed .bin files (keeps the .gz)
+scripts/cleanup_data.sh --yes            # delete all data, but only if results are committed and pushed
+scripts/cleanup_data.sh --yes --force    # delete all data without the safety checks
+```
+
+Everything can be re-downloaded and checked against [data/MANIFEST.md](data/MANIFEST.md).
+
 ## Benchmark method
 
 The hardware is in [docs/HARDWARE.md](docs/HARDWARE.md).

@@ -1,6 +1,8 @@
 # Plan: C++ limit order book + order-flow signal research
 
-> **2026-11-29: one-day sprint first.** To get a resume submittable right away, a reduced M0 + M1 is done in one day: the ITCH 5.0 parser, `itch_stats`, the Python cross-check and a throughput benchmark on the dev day. It gets pushed to GitHub as a public repo. After that, the schedule below resumes, and whatever M0/M1 items the sprint skipped (CI on both operating systems, `itch_filter`, ticker selection) are finished in week 1.
+> **2026-11-29: the sprint is done** (repo: github.com/Prabhav-G/itch-lob). M0 and M1 are mostly complete. Still open from them: `itch_filter` and ticker selection, which are needed before research. M2 started 2026-11-29, ahead of schedule.
+>
+> **Original note: one-day sprint first.** To get a resume submittable right away, a reduced M0 + M1 is done in one day: the ITCH 5.0 parser, `itch_stats`, the Python cross-check and a throughput benchmark on the dev day. It gets pushed to GitHub as a public repo. After that, the schedule below resumes, and whatever M0/M1 items the sprint skipped (CI on both operating systems, `itch_filter`, ticker selection) are finished in week 1.
 
 Decided 2026-11-29:
 
@@ -28,8 +30,19 @@ The folder holds ITCH 5.0 day files. The newer ones are named `S{MMDDYY}-v50.txt
 Caveats to confirm in M0:
 - The dates come from the filenames. Confirm them against the file contents (system event messages, and stock directory messages that match the date).
 - The newer files have `.done` markers but no `.md5sum`. Record our own SHA-256 and byte size at download time in `data/MANIFEST.md`.
-- About 100 GB compressed for all nine days. **Policy:** stream each `.gz` through `itch_filter` to produce per-ticker ITCH subsets (small), and keep at most two full raw days on disk for benchmarking. The manifest makes every raw day re-downloadable and checkable.
+- About 100 GB compressed for all nine days. See **Storage and deletion policy** below: they never all sit on disk at once, and everything can be deleted once the project is done.
 - Get the official TotalView-ITCH 5.0 specification PDF from nasdaqtrader.com and record its version and date in `docs/DESIGN.md`.
+
+## Storage and deletion policy (added 2026-11-29)
+
+Goal: all downloaded market data can be deleted with one command once the project is finished, and the GitHub repo still holds every result and stays reproducible.
+
+1. **One place for bulky data.** Every large file lives under `data/raw/` (downloaded `.gz` files and their uncompressed `.bin` files) or `data/derived/` (per-ticker filtered ITCH subsets, book-event files, feature files). Both are gitignored. Nothing large goes anywhere else: no copies in `results/`, the scratchpad or notebooks.
+2. **Small, committed outputs.** Anything the README, results log or research report cites is saved as a small file under `results/` or `research/reports/` and committed: digests, benchmark logs, regression tables, figures, and per-ticker summary statistics. Rule of thumb: under 5 MB per file.
+3. **Low peak disk use.** Process one research day at a time: download → `itch_filter` to the chosen tickers → keep the filtered subset in `data/derived/` → delete that day's `.gz`. At most two full raw days stay on disk at once (the dev day plus one other, for benchmarks). Expected peak is about 30 GB, not 100 GB.
+4. **Reproducible after deletion.** `data/MANIFEST.md` records the name, URL, byte size and SHA-256 of every downloaded file. `scripts/download_itch.sh` plus the scripts that rebuild `data/derived/` reproduce all of it from scratch.
+5. **Deleting.** `scripts/cleanup_data.sh` is a dry run by default. It lists what would be deleted and its size, and refuses to delete unless every result file the results log cites exists and is committed. It only deletes with `--yes`, and only `data/raw/` and `data/derived/`. Code, `results/` and the manifest are never touched.
+6. **Before final deletion (M6 checklist):** run the final benchmarks, rerun them on AC power, commit every result file, push, then run `scripts/cleanup_data.sh --yes`.
 
 **Tickers:** don't pick them by gut feel. In M1, run `itch_stats` over the dev day to get the message count, average spread in ticks and add/cancel ratio for each stock. Then choose about 6 names that cover both **large-tick** stocks (spread usually 1 tick, where queue dynamics dominate and OFI is most meaningful) and **small-tick** stocks (wide spreads in ticks). Likely candidates include AAPL, MSFT, NVDA, AMD, INTC and QQQ, but the measured stats decide.
 
@@ -156,6 +169,7 @@ Each milestone has weekly goals, a **Done when** definition (pass/fail checks), 
   - 2 test days is a small sample
   - macOS benchmarking noise.
 - Turn RESULTS_LOG.md into resume bullets. Each number cites its log entry ID.
+- **Data cleanup:** go through the pre-deletion checklist in the storage policy, then run `scripts/cleanup_data.sh --yes`.
 - Stretch (after week 14, optional): Coinbase "full" channel ingestion, Linux bare-metal benchmark numbers, multi-level OFI.
 
 ## Effort split check
