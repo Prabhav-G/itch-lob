@@ -1,0 +1,22 @@
+replaces=76437705 same_price=329784 same_price_size_down=317846
+executions of displayed orders=8616715 (while symbol in state T: 8616548)
+FIFO violations a  (replace = new arrival): all=259078 in_T=259066
+FIFO violations b1 (same-price size-down keeps priority): all=272834 in_T=272822
+FIFO violations b2 (same-price replace keeps priority): all=274654 in_T=274642
+violations under (a) where an older order in front was itself a replace: 84983
+(a) violations by execution type: E 17197 of 8342301, C 241881 of 274414
+(a) violations where an older order in front was: a replace 84983, an attributed add (F) 565, an unattributed add (A) 254702 (not exclusive)
+(a) violations by hour (ET): hour executions violations rate
+  04       27763         0  0.0000
+  05       22752         0  0.0000
+  06       22309         0  0.0000
+  07       32716         0  0.0000
+  08       52716         0  0.0000
+  09     1427074     52214  0.0366
+  10     2088692     71205  0.0341
+  11     1730464     53347  0.0308
+  12     3128719     82277  0.0263
+  13       45361        35  0.0008
+  14       14848         0  0.0000
+  15       13735         0  0.0000
+  16        9566         0  0.0000

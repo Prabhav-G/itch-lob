@@ -314,7 +314,7 @@ struct RandomAlgo : Algo {
   uint64_t end, kill_at;
   int n;
   std::vector<uint64_t> ids;
-  uint64_t checks = 0;
+  uint64_t checks = 0, band_checks = 0;
   bool violated = false;
   std::string why;
   RandomAlgo(uint64_t s, uint64_t e, int count, uint64_t k) : rng(s), end(e), kill_at(k), n(count) {}
@@ -328,8 +328,20 @@ struct RandomAlgo : Algo {
     const Side s = rng() % 2 ? Side::kBid : Side::kAsk;
     const uint32_t px = 95 + static_cast<uint32_t>(rng() % 11);
     const uint32_t q = 1 + static_cast<uint32_t>(rng() % 120);
+    // Reference price as the test sees it, computed here (not by the OMS).
+    const auto& st = o.sim().book().stock(kLoc);
+    const bool has_bid = !st.bids.empty(), has_ask = !st.asks.empty();
+    const double ref = has_bid && has_ask ? (static_cast<double>(st.bids.best().price) + st.asks.best().price) / 2.0
+                       : has_bid          ? static_cast<double>(st.bids.best().price)
+                       : has_ask          ? static_cast<double>(st.asks.best().price)
+                                          : 0.0;
     auto r = o.send(kLoc, s, px, q, rng() % 3 ? Tif::kDay : Tif::kIOC);
-    if (r.ok) ids.push_back(r.id);
+    if (r.ok) {
+      ids.push_back(r.id);
+      ++band_checks;
+      if (ref == 0.0) { violated = true; why = "order sent with no reference price"; }
+      else if (std::fabs(px - ref) / ref * 1e4 > o.limits().price_band_bps) { violated = true; why = "price band"; }
+    }
     check(o);
   }
   void on_update(Oms& o, const OrderView&, const lob::sim::SimReport&) override { check(o); }
@@ -343,7 +355,7 @@ struct RandomAlgo : Algo {
 }  // namespace
 
 TEST(Risk, PropertyLimitsNeverBreachedAndLogReconstructs) {
-  uint64_t total_fills = 0, total_risk_rejects = 0;
+  uint64_t total_fills = 0, total_risk_rejects = 0, total_band_checks = 0;
   for (uint64_t seed = 1; seed <= 40; ++seed) {
     const auto buf = random_flow(seed, 2500);
     std::mt19937_64 rng(seed * 31);
@@ -364,6 +376,7 @@ TEST(Risk, PropertyLimitsNeverBreachedAndLogReconstructs) {
     sim.finish();
     ASSERT_FALSE(algo.violated) << "seed " << seed << ": " << algo.why;
     ASSERT_GT(algo.checks, 100u);
+    total_band_checks += algo.band_checks;
     ASSERT_EQ(oms.stats().illegal, 0u) << "seed " << seed;
     // Throttle: every new order went out with fewer than max_msgs messages in its window.
     const auto& recs = oms.log().records();
@@ -394,8 +407,10 @@ TEST(Risk, PropertyLimitsNeverBreachedAndLogReconstructs) {
     total_fills += rc.fills;
     total_risk_rejects += rc.risk_rejects;
   }
-  std::printf("property test totals: 40 seeds, fills=%llu risk_rejects=%llu\n",
-              static_cast<unsigned long long>(total_fills), static_cast<unsigned long long>(total_risk_rejects));
+  std::printf("property test totals: 40 seeds, fills=%llu risk_rejects=%llu accepted_orders_band_checked=%llu\n",
+              static_cast<unsigned long long>(total_fills), static_cast<unsigned long long>(total_risk_rejects),
+              static_cast<unsigned long long>(total_band_checks));
   EXPECT_GT(total_fills, 1000u) << "property test should exercise many fills";
   EXPECT_GT(total_risk_rejects, 1000u) << "and many risk rejects";
+  EXPECT_GT(total_band_checks, 1000u) << "and many accepted orders checked against the price band";
 }

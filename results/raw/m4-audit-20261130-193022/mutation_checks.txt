@@ -1,0 +1,7 @@
+engine: trade at incoming price: 0 failing -> NONE (not caught)
+engine: no self-match prevention: 2 failing -> Match.RandomStreamsMatchNaiveReference, Match.SelfMatchCancelsIncomingRemainder
+sim: C executions fill: 2 failing -> Sim.ExecutionsAtAnotherPriceNeverFillUs, Sim.PropertyFillsAreConservedAndCausal
+sim: halts ignored: 2 failing -> Sim.NoFillsWhileHalted, Sim.PropertyFillsAreConservedAndCausal
+oms: position ignores open orders: 2 failing -> Risk.PropertyLimitsNeverBreachedAndLogReconstructs, Risk.WorstCasePositionCountsOpenOrders
+oms: throttle ignores cancels: 2 failing -> Risk.PropertyLimitsNeverBreachedAndLogReconstructs, Risk.ThrottleCountsCancelsButNeverBlocksThem
+oms: fill during cancel illegal: 2 failing -> Oms.TransitionTableMatchesSpecification, Risk.PropertyLimitsNeverBreachedAndLogReconstructs

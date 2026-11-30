@@ -1,0 +1,7 @@
+timer: tick=41.667 ns overhead p50=0 p99=1 ticks
+LATENCY (ns; tick resolution 41.67 ns; includes timer overhead); fills=8729706
+  ALL             n=10000000   p50=41.7    p90=83.3    p99=166.7   p99.9=625.0    max=12750.0
+  new_passive     n=4935898    p50=41.7    p90=83.3    p99=166.7   p99.9=625.0    max=12458.3
+  new_aggressive  n=2064445    p50=41.7    p90=83.3    p99=166.7   p99.9=666.7    max=9875.0
+  cancel          n=2499355    p50=0.0     p90=41.7    p99=125.0   p99.9=625.0    max=9291.7
+  replace         n=500302     p50=41.7    p90=83.3    p99=166.7   p99.9=625.0    max=12750.0

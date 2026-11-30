@@ -160,7 +160,7 @@ Everything below uses the same replayed Nasdaq day and the M2 book, so it extend
   - `trade-through`: pessimistic.
   - `touch`: optimistic.
 
-  Every result is reported under all three. Model rules were checked on the real day: plain executions are FIFO 99.79% of the time; price-improved `C` executions are not FIFO and never fill shadow orders; and replace = new arrival fits the data best.
+  Every result is reported under all three. Model rules were checked on the real day: plain executions are FIFO 99.79% of the time; `C` executions (executed at a price other than the displayed one) are not FIFO and never fill shadow orders; and replace = new arrival fits the data best.
 - **Determinism:** the same input, config and seed give a byte-identical event log, checked by hash.
 
 **4c. Order management and pre-trade risk.**

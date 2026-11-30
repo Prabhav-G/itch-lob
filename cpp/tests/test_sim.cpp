@@ -3,6 +3,8 @@
 // determinism, and "no shadow orders => replay identical to the plain book".
 #include <gtest/gtest.h>
 
+#include <cstdio>
+
 #include <iterator>
 #include <map>
 #include <memory>
@@ -177,6 +179,61 @@ TEST(Sim, AggressiveOrdersTakeLiquidityOnceAndIocCancelsRest) {
   EXPECT_EQ(f[3].qty, 40u); EXPECT_EQ(f[3].kind, FillKind::kAggressive);
   EXPECT_EQ(s.reps.back().type, RType::kCancelled);
   EXPECT_EQ(s.reps.back().qty, 20u);
+}
+
+// Randomized: real orders are only added or partly cancelled (never executed
+// or deleted), and our IOC orders repeatedly sweep the book. Each real order
+// can be taken at most once up to its size, so per price level our
+// aggressive fills can never exceed the shares ever added there. A simulator
+// that forgot what it already took would exceed this.
+TEST(Sim, RepeatedSweepsNeverTakeTheSameSharesTwice) {
+  int sweeps_that_filled = 0;
+  for (uint64_t seed = 1; seed <= 30; ++seed) {
+    std::mt19937_64 rng(seed);
+    std::vector<uint8_t> body;
+    std::map<std::pair<char, uint32_t>, uint64_t> added;
+    std::vector<std::pair<uint64_t, uint32_t>> live;  // (ref, shares)
+    Script s;
+    uint64_t ts = 2, ref = 1;
+    for (int i = 0; i < 300; ++i) {
+      if (live.empty() || rng() % 4 != 0) {
+        const bool bid = rng() % 2;
+        const uint32_t px = bid ? 96 + static_cast<uint32_t>(rng() % 4) : 101 + static_cast<uint32_t>(rng() % 4);
+        const uint32_t sh = 1 + static_cast<uint32_t>(rng() % 40);
+        const Msg m = add(ts, ref, bid ? 'B' : 'S', sh, px);
+        body.insert(body.end(), m.b.begin(), m.b.end());
+        added[{bid ? 'B' : 'S', px}] += sh;
+        live.push_back({ref++, sh});
+      } else {
+        auto& [r, sh] = live[rng() % live.size()];
+        if (sh > 1) {
+          const uint32_t q = 1 + static_cast<uint32_t>(rng() % (sh - 1));
+          const Msg m = cxl(ts, r, q);
+          body.insert(body.end(), m.b.begin(), m.b.end());
+          sh -= q;
+        }
+      }
+      if (rng() % 3 == 0) {  // a sweep right after this message
+        const bool buy_side = rng() % 2;
+        const uint32_t px = buy_side ? 101 + static_cast<uint32_t>(rng() % 4) : 96 + static_cast<uint32_t>(rng() % 4);
+        s.acts.push_back({ts + 1, false, buy_side ? Side::kBid : Side::kAsk, px, 1 + static_cast<uint32_t>(rng() % 80),
+                          Tif::kIOC, 0});
+      }
+      ts += 2;
+    }
+    run(body, s);
+    std::map<std::pair<char, uint32_t>, uint64_t> taken;
+    std::map<uint64_t, bool> filled_any;
+    for (const auto& r : s.fills()) {
+      ASSERT_EQ(r.kind, FillKind::kAggressive);
+      taken[{r.side == Side::kBid ? 'S' : 'B', r.price}] += r.qty;
+      filled_any[r.id] = true;
+    }
+    for (const auto& [key, q] : taken)
+      ASSERT_LE(q, added[key]) << "seed " << seed << ": took more than ever displayed at " << key.first << key.second;
+    sweeps_that_filled += static_cast<int>(filled_any.size());
+  }
+  EXPECT_GT(sweeps_that_filled, 300) << "the sweeps should actually trade";
 }
 
 TEST(Sim, LatencyDelaysArrivalAndReports) {
@@ -433,7 +490,7 @@ bool worse(Side ours, uint32_t trade_px, uint32_t our_px) {  // trade at a worse
 
 TEST(Sim, PropertyFillsAreConservedAndCausal) {
   using namespace prop;
-  int checked_fills = 0, runs = 0;
+  int checked_fills = 0, runs = 0, aggregate_checks = 0;
   for (uint64_t seed = 1; seed <= 25; ++seed) {
     const Flow f = make_flow(seed, 3000);
     for (FillModel model : {FillModel::kQueue, FillModel::kTradeThrough, FillModel::kTouch}) {
@@ -523,12 +580,30 @@ TEST(Sim, PropertyFillsAreConservedAndCausal) {
             ASSERT_EQ(state_now, 'T') << "aggressive fill while halted";
             std::map<uint64_t, uint64_t> per_order;
             for (const auto& r : fs) per_order[r.id] += r.qty;
-            for (const auto& [id, q] : per_order) {
-              const RandomStrategy::Sent& o = strat.sent.at(id);
+            // Per side: the shares all our orders arriving at t took together
+            // must fit within the displayed contra liquidity up to the most
+            // permissive limit among them (two orders can't take the same shares).
+            for (Side sd : {Side::kBid, Side::kAsk}) {
+              uint64_t total = 0;
+              bool any = false;
+              uint32_t loosest = 0;
+              for (const auto& [id, q] : per_order) {
+                const RandomStrategy::Sent& o = strat.sent.at(id);
+                if (o.side != sd) continue;
+                uint64_t avail = 0;
+                for (const auto& [key, sh] : book)
+                  if (key.first != o.side && (o.side == Side::kBid ? key.second <= o.px : key.second >= o.px)) avail += sh;
+                ASSERT_LE(q, avail) << "aggressive fill exceeds displayed liquidity, t=" << t;
+                total += q;
+                if (!any || (sd == Side::kBid ? o.px > loosest : o.px < loosest)) loosest = o.px;
+                any = true;
+              }
+              if (!any) continue;
               uint64_t avail = 0;
               for (const auto& [key, sh] : book)
-                if (key.first != o.side && (o.side == Side::kBid ? key.second <= o.px : key.second >= o.px)) avail += sh;
-              ASSERT_LE(q, avail) << "aggressive fill exceeds displayed liquidity, t=" << t;
+                if (key.first != sd && (sd == Side::kBid ? key.second <= loosest : key.second >= loosest)) avail += sh;
+              ASSERT_LE(total, avail) << "our orders together took more than was displayed, t=" << t;
+              ++aggregate_checks;
             }
           }
         }
@@ -548,5 +623,8 @@ TEST(Sim, PropertyFillsAreConservedAndCausal) {
     }
   }
   EXPECT_EQ(runs, 150);
+  std::printf("property test totals: runs=%d fills=%d aggressive arrival groups checked=%d\n", runs, checked_fills,
+              aggregate_checks);
+  EXPECT_GT(aggregate_checks, 1000) << "many aggressive arrivals should be checked";
   EXPECT_GT(checked_fills, 5000) << "the property test should exercise many fills";
 }

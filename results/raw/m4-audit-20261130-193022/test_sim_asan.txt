@@ -1,0 +1,43 @@
+Running main() from /Users/prabhavgoel/Desktop/Quant_Project/build/asan/_deps/googletest-src/googletest/src/gtest_main.cc
+[==========] Running 17 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 17 tests from Sim
+[ RUN      ] Sim.QueuePositionIsTrackedExactly
+[       OK ] Sim.QueuePositionIsTrackedExactly (31 ms)
+[ RUN      ] Sim.NoFillWhileOrdersAheadAreStillThere
+[       OK ] Sim.NoFillWhileOrdersAheadAreStillThere (31 ms)
+[ RUN      ] Sim.ReplaceOfAnOrderAheadMovesItBehind
+[       OK ] Sim.ReplaceOfAnOrderAheadMovesItBehind (31 ms)
+[ RUN      ] Sim.TradeThroughFillsInEveryModel
+[       OK ] Sim.TradeThroughFillsInEveryModel (94 ms)
+[ RUN      ] Sim.FillModelsDifferAtOurPrice
+[       OK ] Sim.FillModelsDifferAtOurPrice (94 ms)
+[ RUN      ] Sim.CrossingAddAndReplaceTradeWithUs
+[       OK ] Sim.CrossingAddAndReplaceTradeWithUs (62 ms)
+[ RUN      ] Sim.AggressiveOrdersTakeLiquidityOnceAndIocCancelsRest
+[       OK ] Sim.AggressiveOrdersTakeLiquidityOnceAndIocCancelsRest (31 ms)
+[ RUN      ] Sim.LatencyDelaysArrivalAndReports
+[       OK ] Sim.LatencyDelaysArrivalAndReports (62 ms)
+[ RUN      ] Sim.CancelRemovesRestingOrderAndUnknownCancelRejects
+[       OK ] Sim.CancelRemovesRestingOrderAndUnknownCancelRejects (31 ms)
+[ RUN      ] Sim.NoShadowOrdersReplayEqualsPlainBook
+[       OK ] Sim.NoShadowOrdersReplayEqualsPlainBook (70 ms)
+[ RUN      ] Sim.Deterministic
+[       OK ] Sim.Deterministic (62 ms)
+[ RUN      ] Sim.ExecutionsAtAnotherPriceNeverFillUs
+[       OK ] Sim.ExecutionsAtAnotherPriceNeverFillUs (31 ms)
+[ RUN      ] Sim.CrossingAddNeedsAnEmptyQueueExceptUnderTouch
+[       OK ] Sim.CrossingAddNeedsAnEmptyQueueExceptUnderTouch (99 ms)
+[ RUN      ] Sim.NoFillsWhileHalted
+[       OK ] Sim.NoFillsWhileHalted (32 ms)
+[ RUN      ] Sim.CancelAfterFullFillIsCountedAsTooLate
+[       OK ] Sim.CancelAfterFullFillIsCountedAsTooLate (32 ms)
+[ RUN      ] Sim.IncomingOrderThatWouldCrossOurOwnRestingOrderIsCancelled
+[       OK ] Sim.IncomingOrderThatWouldCrossOurOwnRestingOrderIsCancelled (32 ms)
+[ RUN      ] Sim.PropertyFillsAreConservedAndCausal
+[       OK ] Sim.PropertyFillsAreConservedAndCausal (11630 ms)
+[----------] 17 tests from Sim (12463 ms total)
+
+[----------] Global test environment tear-down
+[==========] 17 tests from 1 test suite ran. (12464 ms total)
+[  PASSED  ] 17 tests.

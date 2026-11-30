@@ -2,12 +2,12 @@
 
 A C++20 parser for Nasdaq TotalView-ITCH 5.0 (the binary message-by-message market data feed) and an order-level limit order book rebuilt from it for every symbol. Both are verified on a full trading day of real Nasdaq data and benchmarked on stated hardware.
 
-Done so far: the parser and the order book, each checked against an independently written Python implementation on a full trading day, with four book designs compared head to head and fuzzing under sanitizers. Still to come: a matching engine, an execution simulator and execution algorithms with transaction cost analysis (M4), and order-flow-imbalance research (M5). See [PLAN.md](PLAN.md).
+Done so far: the parser and the order book, each checked against an independently written Python implementation on a full trading day, with four book designs compared head to head and fuzzing under sanitizers; a price-time matching engine; an event-driven execution simulator that replays the real day with exact queue positions; and an order management system with pre-trade risk checks and a binary audit log. Still to come: execution algorithms with transaction cost analysis (M4d, M4e) and order-flow-imbalance research (M5). See [PLAN.md](PLAN.md).
 
 ## Results (dev day: Nasdaq ITCH file `S112825-v50`, Fri 2025-11-28, half trading day)
 
 <!-- RESULTS:BEGIN -->
-Every number below cites a row in [RESULTS_LOG.md](RESULTS_LOG.md). The benchmark numbers were produced by `scripts/reproduce_all.sh` from a clean build of commit `5aeb1b5`, and the audit-2 checks (R-027 to R-029) from commit `d846753`. Everything was run on AC power. Hardware: Apple M3 MacBook Air (fanless), 24 GB RAM, Apple clang 17 `-O3 -mcpu=native` ([docs/HARDWARE.md](docs/HARDWARE.md)).
+Every number below cites a row in [RESULTS_LOG.md](RESULTS_LOG.md). The benchmark numbers were produced by `scripts/reproduce_all.sh` from a clean build of commit `5aeb1b5`, and the audit-2 checks (R-027 to R-029) from commit `d846753`. The parser and order book rows were run on AC power; the M4 rows (matching engine, simulator, OMS) were run on battery, which is noted where it matters for timing. Hardware: Apple M3 MacBook Air (fanless), 24 GB RAM, Apple clang 17 `-O3 -mcpu=native` ([docs/HARDWARE.md](docs/HARDWARE.md)).
 
 ### Parser
 
@@ -56,7 +56,7 @@ In memory, full decoding is 5.2× faster than the fastest way of getting the byt
 | Check | Result | Log |
 |---|---|---|
 | Matches a naive O(n) reference matcher on 160K random operations (identical reports), plus fuzzing against it | **exact match**; 0 differences in 100K fuzzed streams; seeded bugs caught | R-034, R-037 |
-| Throughput, 10M ops (55% passive, 15% marketable, 25% cancel, 5% replace) | **40.9 ns/op (24.5M ops/s)**, median of 10 runs, on battery | R-035 |
+| Throughput, 10M ops (70% new orders, 25% cancels, 5% replaces; 29.5% of new orders trade on arrival) | **40.9 ns/op (24.5M ops/s)**, median of 10 runs, on battery; rerun 37.7 ns/op | R-035, R-049 |
 | Per-operation latency | p99 **167 ns**, p99.9 708 ns (p50 is at the 41.7 ns timer resolution) | R-036 |
 
 ### Execution simulator (M4b)
@@ -66,9 +66,9 @@ In memory, full decoding is 5.2× faster than the fastest way of getting the byt
 | Replaying the day with and without shadow orders leaves the book unchanged | hash equals R-019 in all 8 full-day runs | R-040 |
 | Queue model on real data: executions behind us while orders were still ahead | **0** (35 before a bug fix the counter exposed) | R-040, R-043 |
 | Is the displayed queue FIFO? | plain executions (`E`): **99.79%** FIFO; executions at a price other than the displayed one (`C`): 12% | R-039 |
-| Passive fill rate, 800 probe orders (pessimistic / main / optimistic model) | **81.6% / 87.9% / 89.0%** | R-041 |
+| Passive fill rate, 800 probe orders (pessimistic / main / optimistic model) | **81.3% / 87.9% / 89.0%** | R-041, R-049 |
 | Latency sensitivity | no change at 100 µs; fill rate falls from 87.9% to 87.6% at 100 ms | R-042 |
-| Property test: every fill traced to its cause and within budget (150 random runs, all models) | **0 violations**; full-day reruns identical | R-044, R-045 |
+| Property test: every fill traced to its cause and within budget (150 random runs, all models), plus repeated sweeps never taking the same shares twice | **0 violations**; full-day reruns identical | R-044, R-045, R-049 |
 
 ### Order management and pre-trade risk (M4c)
 

@@ -1,0 +1,46 @@
+Running main() from /Users/prabhavgoel/Desktop/Quant_Project/build/asan/_deps/googletest-src/googletest/src/gtest_main.cc
+[==========] Running 15 tests from 3 test suites.
+[----------] Global test environment set-up.
+[----------] 5 tests from Oms
+[ RUN      ] Oms.TransitionTableMatchesSpecification
+[       OK ] Oms.TransitionTableMatchesSpecification (0 ms)
+[ RUN      ] Oms.RestingOrderFillsInPartsThenCompletes
+[       OK ] Oms.RestingOrderFillsInPartsThenCompletes (31 ms)
+[ RUN      ] Oms.IocRemainderEndsCancelled
+[       OK ] Oms.IocRemainderEndsCancelled (31 ms)
+[ RUN      ] Oms.CancelSentBeforeTheAckArrives
+[       OK ] Oms.CancelSentBeforeTheAckArrives (30 ms)
+[ RUN      ] Oms.CancelThatLosesTheRaceToAFillIsHarmless
+[       OK ] Oms.CancelThatLosesTheRaceToAFillIsHarmless (31 ms)
+[----------] 5 tests from Oms (124 ms total)
+
+[----------] 9 tests from Risk
+[ RUN      ] Risk.OrderSize
+[       OK ] Risk.OrderSize (31 ms)
+[ RUN      ] Risk.BadOrder
+[       OK ] Risk.BadOrder (31 ms)
+[ RUN      ] Risk.WorstCasePositionCountsOpenOrders
+[       OK ] Risk.WorstCasePositionCountsOpenOrders (31 ms)
+[ RUN      ] Risk.PriceBand
+[       OK ] Risk.PriceBand (30 ms)
+[ RUN      ] Risk.NoReferencePriceRejects
+[       OK ] Risk.NoReferencePriceRejects (31 ms)
+[ RUN      ] Risk.MaxOpenOrders
+[       OK ] Risk.MaxOpenOrders (32 ms)
+[ RUN      ] Risk.ThrottleCountsCancelsButNeverBlocksThem
+[       OK ] Risk.ThrottleCountsCancelsButNeverBlocksThem (32 ms)
+[ RUN      ] Risk.KillSwitchCancelsEverythingAndBlocksNewOrders
+[       OK ] Risk.KillSwitchCancelsEverythingAndBlocksNewOrders (31 ms)
+[ RUN      ] Risk.PropertyLimitsNeverBreachedAndLogReconstructs
+property test totals: 40 seeds, fills=4767 risk_rejects=13385 accepted_orders_band_checked=2622
+[       OK ] Risk.PropertyLimitsNeverBreachedAndLogReconstructs (1438 ms)
+[----------] 9 tests from Risk (1690 ms total)
+
+[----------] 1 test from Audit
+[ RUN      ] Audit.RoundTripAndReconstruction
+[       OK ] Audit.RoundTripAndReconstruction (32 ms)
+[----------] 1 test from Audit (32 ms total)
+
+[----------] Global test environment tear-down
+[==========] 15 tests from 3 test suites ran. (1847 ms total)
+[  PASSED  ] 15 tests.

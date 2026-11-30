@@ -1,0 +1,46 @@
+Running main() from /Users/prabhavgoel/Desktop/Quant_Project/build/asan/_deps/googletest-src/googletest/src/gtest_main.cc
+[==========] Running 18 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 18 tests from Sim
+[ RUN      ] Sim.QueuePositionIsTrackedExactly
+[       OK ] Sim.QueuePositionIsTrackedExactly (32 ms)
+[ RUN      ] Sim.NoFillWhileOrdersAheadAreStillThere
+[       OK ] Sim.NoFillWhileOrdersAheadAreStillThere (31 ms)
+[ RUN      ] Sim.ReplaceOfAnOrderAheadMovesItBehind
+[       OK ] Sim.ReplaceOfAnOrderAheadMovesItBehind (31 ms)
+[ RUN      ] Sim.TradeThroughFillsInEveryModel
+[       OK ] Sim.TradeThroughFillsInEveryModel (95 ms)
+[ RUN      ] Sim.FillModelsDifferAtOurPrice
+[       OK ] Sim.FillModelsDifferAtOurPrice (97 ms)
+[ RUN      ] Sim.CrossingAddAndReplaceTradeWithUs
+[       OK ] Sim.CrossingAddAndReplaceTradeWithUs (65 ms)
+[ RUN      ] Sim.AggressiveOrdersTakeLiquidityOnceAndIocCancelsRest
+[       OK ] Sim.AggressiveOrdersTakeLiquidityOnceAndIocCancelsRest (32 ms)
+[ RUN      ] Sim.RepeatedSweepsNeverTakeTheSameSharesTwice
+[       OK ] Sim.RepeatedSweepsNeverTakeTheSameSharesTwice (1018 ms)
+[ RUN      ] Sim.LatencyDelaysArrivalAndReports
+[       OK ] Sim.LatencyDelaysArrivalAndReports (66 ms)
+[ RUN      ] Sim.CancelRemovesRestingOrderAndUnknownCancelRejects
+[       OK ] Sim.CancelRemovesRestingOrderAndUnknownCancelRejects (32 ms)
+[ RUN      ] Sim.NoShadowOrdersReplayEqualsPlainBook
+[       OK ] Sim.NoShadowOrdersReplayEqualsPlainBook (71 ms)
+[ RUN      ] Sim.Deterministic
+[       OK ] Sim.Deterministic (66 ms)
+[ RUN      ] Sim.ExecutionsAtAnotherPriceNeverFillUs
+[       OK ] Sim.ExecutionsAtAnotherPriceNeverFillUs (33 ms)
+[ RUN      ] Sim.CrossingAddNeedsAnEmptyQueueExceptUnderTouch
+[       OK ] Sim.CrossingAddNeedsAnEmptyQueueExceptUnderTouch (99 ms)
+[ RUN      ] Sim.NoFillsWhileHalted
+[       OK ] Sim.NoFillsWhileHalted (33 ms)
+[ RUN      ] Sim.CancelAfterFullFillIsCountedAsTooLate
+[       OK ] Sim.CancelAfterFullFillIsCountedAsTooLate (32 ms)
+[ RUN      ] Sim.IncomingOrderThatWouldCrossOurOwnRestingOrderIsCancelled
+[       OK ] Sim.IncomingOrderThatWouldCrossOurOwnRestingOrderIsCancelled (32 ms)
+[ RUN      ] Sim.PropertyFillsAreConservedAndCausal
+property test totals: runs=150 fills=42436 aggressive arrival groups checked=3492
+[       OK ] Sim.PropertyFillsAreConservedAndCausal (11531 ms)
+[----------] 18 tests from Sim (13407 ms total)
+
+[----------] Global test environment tear-down
+[==========] 18 tests from 1 test suite ran. (13407 ms total)
+[  PASSED  ] 18 tests.

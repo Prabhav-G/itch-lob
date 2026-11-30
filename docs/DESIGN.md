@@ -117,7 +117,7 @@ Every outcome is reported through a sink callback: Ack, Reject, Fill (one per si
 - `queue`: main model
 - `touch`: optimistic, ignores the queue.
 
-On a probe of 800 passive orders, these give 81.6%, 87.9% and 89.0% of shares filled (R-041).
+On a probe of 800 passive orders, these give 81.3%, 87.9% and 89.0% of shares filled (R-041, corrected in R-049: the first trade-through figure, 81.6%, predates self-match prevention).
 
 **Self-match prevention:** an incoming shadow order that would cross one of the strategy's own resting shadow orders is cancelled ("cancel newest", as in the matching engine) and counted.
 
@@ -126,7 +126,7 @@ On a probe of 800 passive orders, these give 81.6%, 87.9% and 89.0% of shares fi
 - hidden, reserve and midpoint liquidity
 - venues other than Nasdaq
 - the reopening auction after a halt.
-- Our own consumption of a real order isn't subtracted from the queue ahead of a later passive shadow order resting behind that same real order. The result is conservative (it can fill later than it should). It only happens when a strategy takes liquidity at a level and then rests on the same side at that same level; one-sided execution algorithms don't do this. A shadow order resting through a halt isn't filled by the reopening cross, because cross executions can't be attributed to particular orders. It can still fill once continuous trading resumes. There's also no ground truth for orders that never existed, so fill rates are model estimates bounded by the pessimistic and optimistic models.
+- Our own consumption of a real order isn't subtracted from the queue ahead of a later passive shadow order resting behind that same real order. The result is conservative (it can fill later than it should). It only happens when a strategy takes liquidity at a level and then rests on the same side at that same level; one-sided execution algorithms don't do this. A shadow order resting through a halt isn't filled by the reopening cross, because cross executions can't be attributed to particular orders. It can still fill once continuous trading resumes. Likewise, a shadow order that arrives while the symbol is halted rests even if its price crosses the displayed book, and it doesn't sweep that liquidity when trading resumes; it fills only through later executions or crossing orders. There's also no ground truth for orders that never existed, so fill rates are model estimates bounded by the pessimistic and optimistic models.
 
 ## 5. Order management and pre-trade risk (M4c)
 
