@@ -126,9 +126,11 @@ int main(int argc, char** argv) {
   std::printf("rejects=%llu (of which cancel_too_late=%llu) behind_exec_while_ahead=%llu\n",
               (unsigned long long)st.rejects, (unsigned long long)st.cancel_too_late,
               (unsigned long long)st.behind_exec_while_ahead);
-  std::printf("c_execs_ignored_for_fills=%llu crossing_add_blocked_by_queue=%llu fills_blocked_halted=%llu\n",
+  std::printf("c_execs_ignored_for_fills=%llu crossing_add_blocked_by_queue=%llu fills_blocked_halted=%llu "
+              "self_cross_cancelled=%llu\n",
               (unsigned long long)st.c_execs_ignored_for_fills,
               (unsigned long long)st.crossing_add_blocked_by_queue,
-              (unsigned long long)st.fills_blocked_halted);
+              (unsigned long long)st.fills_blocked_halted,
+              (unsigned long long)st.self_cross_cancelled);
   return 0;
 }

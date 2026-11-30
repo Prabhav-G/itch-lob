@@ -65,7 +65,7 @@ In memory, full decoding is 5.2× faster than the fastest way of getting the byt
 |---|---|---|
 | Replaying the day with and without shadow orders leaves the book unchanged | hash equals R-019 in all 8 full-day runs | R-040 |
 | Queue model on real data: executions behind us while orders were still ahead | **0** (35 before a bug fix the counter exposed) | R-040, R-043 |
-| Is the displayed queue FIFO? | plain executions: **99.79%** FIFO; price-improved `C` executions: 12% | R-039 |
+| Is the displayed queue FIFO? | plain executions (`E`): **99.79%** FIFO; executions at a price other than the displayed one (`C`): 12% | R-039 |
 | Passive fill rate, 800 probe orders (pessimistic / main / optimistic model) | **81.6% / 87.9% / 89.0%** | R-041 |
 | Latency sensitivity | no change at 100 µs; fill rate falls from 87.9% to 87.6% at 100 ms | R-042 |
 

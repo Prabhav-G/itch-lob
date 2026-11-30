@@ -3,6 +3,8 @@
 // determinism, and "no shadow orders => replay identical to the plain book".
 #include <gtest/gtest.h>
 
+#include <iterator>
+#include <map>
 #include <memory>
 #include <random>
 #include <string>
@@ -245,7 +247,7 @@ TEST(Sim, Deterministic) {
   EXPECT_EQ(once(), once());
 }
 
-TEST(Sim, PriceImprovedExecutionsNeverFillUs) {
+TEST(Sim, ExecutionsAtAnotherPriceNeverFillUs) {
   // 'C' = executed at a price different from the display price: not FIFO
   // evidence at our level. It must not fill us, but it does shrink the queue.
   auto buf = cat({add(10, 1, 'B', 100, 100), add(20, 2, 'B', 50, 100),
@@ -302,4 +304,249 @@ TEST(Sim, CancelAfterFullFillIsCountedAsTooLate) {
   EXPECT_EQ(s.filled(), 10u);
   EXPECT_EQ(sim->stats().cancel_too_late, 1u);
   EXPECT_EQ(sim->stats().rejects, 1u);
+}
+
+TEST(Sim, IncomingOrderThatWouldCrossOurOwnRestingOrderIsCancelled) {
+  auto buf = cat({add(10, 1, 'S', 50, 102), add(11, 2, 'B', 50, 98), add(100, 3, 'B', 1, 90)});
+  Script s;
+  s.acts = {sell(20, 100, 10),                 // our resting ask at 100 (inside the spread)
+            buy(30, 101, 5, Tif::kIOC),        // would cross our own ask: cancelled, no fill
+            buy(40, 99, 5)};                   // doesn't cross: rests normally
+  auto sim = run(buf, s);
+  EXPECT_EQ(s.filled(), 0u);
+  EXPECT_EQ(sim->stats().self_cross_cancelled, 1u);
+  int cancelled5 = 0;
+  for (auto& r : s.reps) cancelled5 += (r.type == RType::kCancelled && r.qty == 5);
+  EXPECT_EQ(cancelled5, 1);
+}
+
+// ---------------------------------------------------------------------------
+// Property test: random real order flow (with halts) + a random strategy, under
+// every fill model and two latencies. Real messages have EVEN timestamps and
+// all strategy activity happens at ODD times, so every fill can be traced to
+// exactly one cause. The test keeps its own record of real orders (independent
+// of the simulator) and checks conservation and causality for every fill.
+namespace prop {
+
+struct Real { Side side; uint32_t px; uint32_t sh; };
+struct Meta { uint64_t ts; char type; Side side; uint32_t px; uint32_t sh; char state; uint32_t opx = 0, osh = 0; };  // opx/osh: replaced order (U)
+
+struct Flow {
+  std::vector<uint8_t> buf;
+  std::vector<Meta> meta;  // one per message, in order; ts strictly increasing
+  uint64_t end_ts = 0;
+};
+
+Flow make_flow(uint64_t seed, int n) {
+  std::mt19937_64 rng(seed);
+  Flow f;
+  std::map<uint64_t, Real> live;
+  uint64_t ts = 2, next = 1;
+  char st = 'T';
+  auto emit = [&](const Msg& m, Meta mt) {
+    f.buf.insert(f.buf.end(), m.b.begin(), m.b.end());
+    mt.ts = ts;
+    mt.state = st;
+    f.meta.push_back(mt);
+    ts += 2 * (1 + rng() % 3);
+  };
+  emit(state(ts, 'T'), {0, 'H', Side::kBid, 0, 0, 'T'});
+  for (int i = 0; i < n; ++i) {
+    const int op = static_cast<int>(rng() % 100);
+    auto pick = [&]() { auto it = live.begin(); std::advance(it, static_cast<long>(rng() % live.size())); return it; };
+    if (op < 2) {  // halt / resume
+      st = st == 'T' ? 'H' : 'T';
+      emit(state(ts, st), {0, 'H', Side::kBid, 0, 0, st});
+    } else if (op < 42 || live.empty()) {  // add, never crossing the real book
+      const bool bid = rng() % 2;
+      const uint32_t px = bid ? 95 + static_cast<uint32_t>(rng() % 5) : 101 + static_cast<uint32_t>(rng() % 5);
+      const uint32_t sh = 1 + static_cast<uint32_t>(rng() % 60);
+      emit(add(ts, next, bid ? 'B' : 'S', sh, px), {0, 'A', bid ? Side::kBid : Side::kAsk, px, sh, 0});
+      live[next++] = {bid ? Side::kBid : Side::kAsk, px, sh};
+    } else if (op < 60) {  // E: partial or full execution
+      auto it = pick();
+      const uint32_t q = 1 + static_cast<uint32_t>(rng() % it->second.sh);
+      emit(exec(ts, it->first, q), {0, 'E', it->second.side, it->second.px, q, 0});
+      if ((it->second.sh -= q) == 0) live.erase(it);
+    } else if (op < 65) {  // C: execution at another price
+      auto it = pick();
+      const uint32_t q = 1 + static_cast<uint32_t>(rng() % it->second.sh);
+      emit(exec_px(ts, it->first, q, it->second.px + 1), {0, 'C', it->second.side, it->second.px, q, 0});
+      if ((it->second.sh -= q) == 0) live.erase(it);
+    } else if (op < 75) {  // X: partial or full cancel
+      auto it = pick();
+      const uint32_t q = 1 + static_cast<uint32_t>(rng() % it->second.sh);
+      emit(cxl(ts, it->first, q), {0, 'X', it->second.side, it->second.px, q, 0});
+      if ((it->second.sh -= q) == 0) live.erase(it);
+    } else if (op < 85) {  // D
+      auto it = pick();
+      emit(del(ts, it->first), {0, 'D', it->second.side, it->second.px, it->second.sh, 0});
+      live.erase(it);
+    } else {  // U: replace to a new price/size on the same side
+      auto it = pick();
+      const bool bid = it->second.side == Side::kBid;
+      const uint32_t px = bid ? 95 + static_cast<uint32_t>(rng() % 5) : 101 + static_cast<uint32_t>(rng() % 5);
+      const uint32_t sh = 1 + static_cast<uint32_t>(rng() % 60);
+      emit(repl(ts, it->first, next, sh, px), {0, 'U', it->second.side, px, sh, 0, it->second.px, it->second.sh});
+      live.erase(it);
+      live[next++] = {bid ? Side::kBid : Side::kAsk, px, sh};
+    }
+  }
+  f.end_ts = ts;
+  return f;
+}
+
+// Random strategy: at odd times, sends limit orders (Day or IOC) at prices that
+// can be passive, marketable or crossing, and cancels earlier orders.
+struct RandomStrategy : Strategy {
+  std::mt19937_64 rng;
+  uint64_t end_ts;
+  int actions;
+  struct Sent { Side side; uint32_t px, qty; };
+  std::map<uint64_t, Sent> sent;
+  std::vector<SimReport> reps;
+  RandomStrategy(uint64_t seed, uint64_t end, int n) : rng(seed), end_ts(end), actions(n) {}
+  void on_start(Simulator& s) override {
+    for (int i = 0; i < actions; ++i) s.timer(1 + 2 * (rng() % (end_ts / 2)), static_cast<uint64_t>(i));
+  }
+  void on_timer(Simulator& s, uint64_t) override {
+    if (!sent.empty() && rng() % 4 == 0) {
+      auto it = sent.begin();
+      std::advance(it, static_cast<long>(rng() % sent.size()));
+      s.cancel(it->first);
+      return;
+    }
+    const Side side = rng() % 2 ? Side::kBid : Side::kAsk;
+    const uint32_t px = 96 + static_cast<uint32_t>(rng() % 9);   // 96..104: passive, inside or crossing
+    const uint32_t qty = 1 + static_cast<uint32_t>(rng() % 50);
+    const Tif tif = rng() % 3 == 0 ? Tif::kIOC : Tif::kDay;
+    sent[s.send(kLoc, side, px, qty, tif)] = {side, px, qty};
+  }
+  void on_report(Simulator&, const SimReport& r) override { reps.push_back(r); }
+};
+
+bool worse(Side ours, uint32_t trade_px, uint32_t our_px) {  // trade at a worse price than ours
+  return ours == Side::kBid ? trade_px < our_px : trade_px > our_px;
+}
+
+}  // namespace prop
+
+TEST(Sim, PropertyFillsAreConservedAndCausal) {
+  using namespace prop;
+  int checked_fills = 0, runs = 0;
+  for (uint64_t seed = 1; seed <= 25; ++seed) {
+    const Flow f = make_flow(seed, 3000);
+    for (FillModel model : {FillModel::kQueue, FillModel::kTradeThrough, FillModel::kTouch}) {
+      for (uint64_t lat : {uint64_t{0}, uint64_t{4}}) {
+        RandomStrategy strat(seed * 7 + lat, f.end_ts, 400);
+        Simulator sim(Config{lat, 2, model}, &strat);
+        sim.start();
+        ASSERT_EQ(lob::itch::parse(f.buf.data(), f.buf.size(), sim).status, lob::itch::ParseStatus::kOk);
+        sim.finish();
+        ++runs;
+
+        // Index fills by the exchange time that caused them.
+        std::map<uint64_t, std::vector<SimReport>> fills_at;
+        std::map<uint64_t, uint64_t> filled_by_order, cancelled_by_order;
+        for (const auto& r : strat.reps) {
+          if (r.type == RType::kFill) {
+            fills_at[r.exch_time].push_back(r);
+            filled_by_order[r.id] += r.qty;
+            ++checked_fills;
+          }
+          if (r.type == RType::kCancelled) cancelled_by_order[r.id] += r.qty;
+          ASSERT_EQ(r.time, r.exch_time + 2) << "market-data latency";
+        }
+        // Per order: never overfilled; terminated orders add up exactly.
+        for (const auto& [id, o] : strat.sent) {
+          ASSERT_LE(filled_by_order[id], o.qty) << "order " << id;
+          if (cancelled_by_order.count(id)) ASSERT_EQ(filled_by_order[id] + cancelled_by_order[id], o.qty) << id;
+        }
+        // Walk the real messages independently, checking every fill's cause.
+        size_t mi = 0;
+        std::map<std::pair<Side, uint32_t>, uint64_t> book;  // test-side (side, px) -> shares
+        for (const auto& [t, fs] : fills_at) {
+          uint64_t sum = 0;
+          for (const auto& r : fs) sum += r.qty;
+          if (t % 2 == 0) {
+            // Passive fill caused by the real message at time t.
+            while (mi < f.meta.size() && f.meta[mi].ts < t) ++mi;
+            ASSERT_LT(mi, f.meta.size());
+            const Meta& m = f.meta[mi];
+            ASSERT_EQ(m.ts, t) << "a passive fill has no real message at its time";
+            ASSERT_EQ(m.state, 'T') << "fill while halted, t=" << t;
+            for (const auto& r : fs) {
+              const RandomStrategy::Sent& o = strat.sent.at(r.id);
+              ASSERT_EQ(r.price, o.px) << "passive fills are at our limit price";
+              if (m.type == 'E') {
+                ASSERT_TRUE(r.kind == FillKind::kQueue || r.kind == FillKind::kTradeThrough);
+                ASSERT_EQ(r.side, m.side) << "execution on the other side filled us";
+                if (r.kind == FillKind::kQueue) ASSERT_EQ(o.px, m.px);
+                else ASSERT_TRUE(worse(r.side, m.px, o.px)) << "trade-through fill without a worse trade";
+                if (model == FillModel::kTradeThrough) ASSERT_EQ(r.kind, FillKind::kTradeThrough);
+              } else if (m.type == 'A' || m.type == 'U') {
+                ASSERT_EQ(r.kind, FillKind::kCrossingAdd);
+                ASSERT_NE(r.side, m.side) << "crossing order on our own side";
+                const bool crosses = r.side == Side::kBid ? m.px <= o.px : m.px >= o.px;
+                ASSERT_TRUE(crosses) << "crossing fill from an order that doesn't cross";
+                if (model == FillModel::kTradeThrough) ASSERT_NE(m.px, o.px) << "trade-through needs a strict cross";
+              } else {
+                FAIL() << "fill caused by message type " << m.type << " (only E, A, U may fill us)";
+              }
+            }
+            ASSERT_LE(sum, m.sh) << "fills exceed the shares of the message that caused them, t=" << t;
+          } else {
+            // Aggressive fills at an order's arrival (odd time).
+            for (const auto& r : fs) {
+              ASSERT_EQ(r.kind, FillKind::kAggressive);
+              const RandomStrategy::Sent& o = strat.sent.at(r.id);
+              ASSERT_TRUE(r.side == Side::kBid ? r.price <= o.px : r.price >= o.px) << "fill beyond limit";
+            }
+          }
+        }
+        // Aggressive fills never exceed the displayed contra liquidity within
+        // the limit at arrival (test-side book rebuilt from the messages).
+        {
+          std::map<uint64_t, std::vector<SimReport>> aggr_by_time;
+          for (const auto& [t, fs] : fills_at) if (t % 2 == 1) aggr_by_time[t] = fs;
+          size_t k = 0;
+          char state_now = 'T';
+          for (const auto& [t, fs] : aggr_by_time) {
+            while (k < f.meta.size() && f.meta[k].ts < t) {
+              const Meta& m = f.meta[k++];
+              if (m.type == 'H') state_now = m.state;
+              // aggregate book by (side, px) from meta: add/remove shares
+              if (m.type == 'A') book[{m.side, m.px}] += m.sh;
+              else if (m.type == 'E' || m.type == 'C' || m.type == 'X' || m.type == 'D') book[{m.side, m.px}] -= m.sh;
+              else if (m.type == 'U') { book[{m.side, m.opx}] -= m.osh; book[{m.side, m.px}] += m.sh; }
+            }
+            ASSERT_EQ(state_now, 'T') << "aggressive fill while halted";
+            std::map<uint64_t, uint64_t> per_order;
+            for (const auto& r : fs) per_order[r.id] += r.qty;
+            for (const auto& [id, q] : per_order) {
+              const RandomStrategy::Sent& o = strat.sent.at(id);
+              uint64_t avail = 0;
+              for (const auto& [key, sh] : book)
+                if (key.first != o.side && (o.side == Side::kBid ? key.second <= o.px : key.second >= o.px)) avail += sh;
+              ASSERT_LE(q, avail) << "aggressive fill exceeds displayed liquidity, t=" << t;
+            }
+          }
+        }
+        // Determinism: an identical run gives identical reports.
+        RandomStrategy again(seed * 7 + lat, f.end_ts, 400);
+        Simulator sim2(Config{lat, 2, model}, &again);
+        sim2.start();
+        lob::itch::parse(f.buf.data(), f.buf.size(), sim2);
+        sim2.finish();
+        ASSERT_EQ(again.reps.size(), strat.reps.size());
+        for (size_t i = 0; i < strat.reps.size(); ++i) {
+          ASSERT_EQ(again.reps[i].id, strat.reps[i].id);
+          ASSERT_EQ(again.reps[i].qty, strat.reps[i].qty);
+          ASSERT_EQ(again.reps[i].exch_time, strat.reps[i].exch_time);
+        }
+      }
+    }
+  }
+  EXPECT_EQ(runs, 150);
+  EXPECT_GT(checked_fills, 5000) << "the property test should exercise many fills";
 }

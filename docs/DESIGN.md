@@ -119,4 +119,10 @@ Every outcome is reported through a sink callback: Ack, Reject, Fill (one per si
 
 On a probe of 800 passive orders, these give 81.6%, 87.9% and 89.0% of shares filled (R-041).
 
-**Not modeled:** market impact of shadow orders on other participants; hidden, reserve and midpoint liquidity; venues other than Nasdaq. There's also no ground truth for orders that never existed, so fill rates are model estimates bounded by the pessimistic and optimistic models.
+**Self-match prevention:** an incoming shadow order that would cross one of the strategy's own resting shadow orders is cancelled ("cancel newest", as in the matching engine) and counted.
+
+**Not modeled:**
+- market impact of shadow orders on other participants
+- hidden, reserve and midpoint liquidity
+- venues other than Nasdaq
+- the reopening auction after a halt. A shadow order resting through a halt isn't filled by the reopening cross, because cross executions can't be attributed to particular orders. It can still fill once continuous trading resumes. There's also no ground truth for orders that never existed, so fill rates are model estimates bounded by the pessimistic and optimistic models.

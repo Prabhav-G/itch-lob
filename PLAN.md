@@ -184,7 +184,15 @@ Each algorithm runs on the same randomized set of parent orders (fixed seed; sym
 
 **Checks (Done when all pass):**
 - With zero strategy orders, the replay matches M2 byte for byte.
-- An order at a level that never trades never fills. Fills never exceed the volume traded at that level.
+- An order at a level that never trades never fills.
+- *(Restated 2026-11-30: the original "fills never exceed the volume traded at that level" can't hold for crossing fills, which by design come from orders that rested rather than traded.)* Fills are conserved and causal. Every passive fill is traced to one real message:
+  - execution fills (same side, at our price or through it) never exceed the executed shares
+  - crossing fills never exceed the incoming order's shares
+  - aggressive fills never exceed the displayed liquidity within the limit
+  - nothing fills while halted
+  - an order's fills plus its cancelled shares equal its size.
+
+  This is checked by a property test over random order flow and random strategies, under every fill model.
 - Position always equals the sum of fills. No risk limit is ever exceeded, which is a property test over random strategies.
 - Every illegal state transition is rejected.
 - Determinism hash is equal across reruns.

@@ -54,9 +54,16 @@
 // remainder rests (ahead of nobody: it is now the best price); an IOC
 // remainder is cancelled.
 //
+// Self-match prevention: an incoming shadow order that would cross one of the
+// strategy's own resting shadow orders is cancelled ("cancel newest", as in
+// the matching engine), counted in self_cross_cancelled.
+//
 // Not modelled (limitations): market impact of shadow orders on other
 // participants (history is replayed unchanged); hidden/reserve liquidity;
-// venues other than Nasdaq.
+// venues other than Nasdaq; the reopening auction after a halt (a shadow
+// order resting through a halt is not filled by the reopening cross, since
+// cross executions are not attributable; it can fill afterwards in continuous
+// trading).
 #include <algorithm>
 #include <cstdint>
 #include <memory>
@@ -131,6 +138,9 @@ struct SimStats {
   uint64_t fills_blocked_halted = 0;
   // Cancels that arrived after the order had already fully filled.
   uint64_t cancel_too_late = 0;
+  // Incoming shadow orders cancelled because they would cross one of the
+  // strategy's own resting shadow orders (self-match prevention).
+  uint64_t self_cross_cancelled = 0;
 };
 
 class Simulator {
@@ -288,6 +298,11 @@ class Simulator {
   void arrive(Order o) {
     if (o.qty == 0 || o.price == 0) { report(RType::kRejected, FillKind::kNone, o, o.price, 0, 0); return; }
     report(RType::kAck, FillKind::kNone, o, o.price, 0, o.leaves);
+    if (crosses_own(o)) {  // self-match prevention: cancel the incoming order
+      ++stats_.self_cross_cancelled;
+      report(RType::kCancelled, FillKind::kNone, o, o.price, o.leaves, 0);
+      return;
+    }
     if (trading(o.loc)) take_liquidity(o);
     if (o.leaves == 0) return;
     if (o.tif == Tif::kIOC) {
@@ -295,6 +310,14 @@ class Simulator {
       return;
     }
     rest(o);
+  }
+
+  // Would this incoming order trade with one of our own resting shadow orders?
+  bool crosses_own(const Order& o) {
+    const Side contra = o.side == Side::kBid ? Side::kAsk : Side::kBid;
+    for (const Resting* r : ours(o.loc, contra))
+      if (o.side == Side::kBid ? r->o.price <= o.price : r->o.price >= o.price) return true;
+    return false;
   }
 
   // Marketable part: take displayed liquidity, best price first, FIFO within a level.
