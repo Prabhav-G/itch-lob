@@ -144,6 +144,10 @@ struct MapLevels {
   const PLevel& best() const { return m.begin()->second; }
   size_t size() const { return m.size(); }
   template <class F> void for_each(F&& f) const { for (auto& [p, l] : m) f(l); }
+  template <class F> void for_each_best(size_t n, F&& f) const {
+    size_t k = 0;
+    for (auto it = m.begin(); it != m.end() && k < n; ++it, ++k) f(it->second);
+  }
 };
 
 // Sorted vector, WORST price at index 0 and BEST at the back.
@@ -176,6 +180,9 @@ struct VecLevels {
   size_t size() const { return v.size(); }
   template <class F> void for_each(F&& f) const {
     for (size_t i = v.size(); i-- > 0;) f(v[i]);  // best first
+  }
+  template <class F> void for_each_best(size_t n, F&& f) const {
+    for (size_t i = v.size(), k = 0; i-- > 0 && k < n; ++k) f(v[i]);
   }
 };
 
@@ -246,6 +253,13 @@ class BasicBook : public itch::NullHandler {
     return t;
   }
   const Stock& stock(uint16_t locate) const { return stocks_[locate]; }
+  // Visit up to n best levels on one side, best first: f(price, shares, orders).
+  template <class F>
+  void best_levels(uint16_t locate, Side side, size_t n, F&& f) const {
+    auto g = [&](const PLevel& l) { f(l.price, l.shares, static_cast<uint64_t>(l.orders)); };
+    if (side == Side::kBid) stocks_[locate].bids.for_each_best(n, g);
+    else stocks_[locate].asks.for_each_best(n, g);
+  }
   const BookErrors& errors() const { return e_; }
   const BookCounters& counters() const { return c_; }
   size_t live_orders() const { return index_.size(); }

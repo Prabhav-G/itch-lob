@@ -40,6 +40,9 @@ target_link_libraries(book_replay PRIVATE lob)
 add_executable(book_bench cpp/apps/book_bench.cpp)
 target_link_libraries(book_bench PRIVATE lob)
 
+add_executable(book_topn cpp/apps/book_topn.cpp)
+target_link_libraries(book_topn PRIVATE lob)
+
 # ---- tests ----
 include(CTest)
 if(BUILD_TESTING)

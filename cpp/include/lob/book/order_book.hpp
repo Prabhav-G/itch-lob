@@ -123,6 +123,17 @@ class OrderBook : public itch::NullHandler {
   void on(const itch::BrokenTrade&) { ++c_.broken_trades; }
 
   const StockBook& book(uint16_t locate) const { return books_[locate]; }
+  // Visit up to n best levels on one side, best first: f(price, shares, orders).
+  template <class F>
+  void best_levels(uint16_t locate, Side side, size_t n, F&& f) const {
+    const StockBook& b = books_[locate];
+    auto visit = [&](const auto& levels) {
+      size_t k = 0;
+      for (auto it = levels.begin(); it != levels.end() && k < n; ++it, ++k)
+        f(it->first, it->second.shares, static_cast<uint64_t>(it->second.orders));
+    };
+    if (side == Side::kBid) visit(b.bids); else visit(b.asks);
+  }
   // Best bid/ask price and total shares (0 when a side is empty).
   template <class Top>
   Top top_as(uint16_t locate) const {
