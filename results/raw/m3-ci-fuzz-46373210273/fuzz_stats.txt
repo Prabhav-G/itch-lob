@@ -1,0 +1,20 @@
+Fuzz parser (120 s)	2026-11-30T07:22:48.6593822Z INFO: Loaded 1 modules   (531 inline 8-bit counters): 531 [0x5a41daba7c30, 0x5a41daba7e43), 
+Fuzz parser (120 s)	2026-11-30T07:22:48.6595077Z INFO: Loaded 1 PC tables (531 PCs): 531 [0x5a41daba7e48,0x5a41daba9f78), 
+Fuzz parser (120 s)	2026-11-30T07:22:48.6694576Z #2	INITED cov: 44 ft: 45 corp: 1/1b exec/s: 0 rss: 39Mb
+Fuzz parser (120 s)	2026-11-30T07:24:49.6797694Z #19426	DONE   cov: 60 ft: 181 corp: 21/1385b lim: 4096 exec/s: 160 rss: 330Mb
+Fuzz parser (120 s)	2026-11-30T07:24:49.6807803Z Done 19426 runs in 121 second(s)
+Fuzz parser (120 s)	2026-11-30T07:24:49.6812605Z stat::number_of_executed_units: 19426
+Fuzz parser (120 s)	2026-11-30T07:24:49.6812983Z stat::average_exec_per_sec:     160
+Fuzz parser (120 s)	2026-11-30T07:24:49.6813311Z stat::new_units_added:          41
+Fuzz parser (120 s)	2026-11-30T07:24:49.6814201Z stat::slowest_unit_time_sec:    0
+Fuzz parser (120 s)	2026-11-30T07:24:49.6814568Z stat::peak_rss_mb:              330
+Fuzz order books (120 s)	2026-11-30T07:24:49.7574627Z INFO: Loaded 1 modules   (5037 inline 8-bit counters): 5037 [0x58417a55b4e0, 0x58417a55c88d), 
+Fuzz order books (120 s)	2026-11-30T07:24:49.7575683Z INFO: Loaded 1 PC tables (5037 PCs): 5037 [0x58417a55c890,0x58417a570360), 
+Fuzz order books (120 s)	2026-11-30T07:24:49.7594497Z #2	INITED cov: 302 ft: 303 corp: 1/1b exec/s: 0 rss: 33Mb
+Fuzz order books (120 s)	2026-11-30T07:26:50.7582884Z #176481	DONE   cov: 2095 ft: 12933 corp: 524/1010Kb lim: 6000 exec/s: 1458 rss: 477Mb
+Fuzz order books (120 s)	2026-11-30T07:26:50.7648951Z Done 176481 runs in 121 second(s)
+Fuzz order books (120 s)	2026-11-30T07:26:50.7649287Z stat::number_of_executed_units: 176481
+Fuzz order books (120 s)	2026-11-30T07:26:50.7649591Z stat::average_exec_per_sec:     1458
+Fuzz order books (120 s)	2026-11-30T07:26:50.7649880Z stat::new_units_added:          1753
+Fuzz order books (120 s)	2026-11-30T07:26:50.7650276Z stat::slowest_unit_time_sec:    0
+Fuzz order books (120 s)	2026-11-30T07:26:50.7650568Z stat::peak_rss_mb:              477

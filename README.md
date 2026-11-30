@@ -38,7 +38,7 @@ In memory, full decoding is 5.2× faster than the fastest way of getting the byt
 | Orders left at end of day | 0 (peak 5,104,025 live) | R-018 |
 | Four implementations agree on top of book after every **book-changing** message (343,399,559 of 353,357,889) | identical hash | R-019 |
 | **Independent Python reference book** agrees with the C++ books on the top 5 levels per side, after every book-changing message, for all 12,056 symbols | **exact match** | R-030 |
-| Fuzzing (ASan + UBSan): parser, and all four books on arbitrary order streams | 0 failures in 100K + 30K random inputs; coverage-guided libFuzzer in CI | R-031 |
+| Fuzzing (ASan + UBSan): parser, and all four books on arbitrary order streams | 0 failures: 100K + 30K random inputs locally; coverage-guided libFuzzer in CI (176K book runs per CI run, streams of up to 1,000 operations) | R-031, R-033 |
 | Full invariant check mid-day (3.6M–5.0M live orders), including price-level ordering | 10 of 10 PASS | R-019, R-029 |
 | Crossed books | all 102,856 crossed updates came while a symbol was halted, paused or quote-only, or within 10 ms of resuming from a volatility pause | R-018, R-028 |
 
