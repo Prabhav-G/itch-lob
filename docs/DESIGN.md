@@ -36,7 +36,7 @@ On the dev day **every anomaly counter is 0**.
 ### Crossed books
 The crossed check runs after every add and replace, the only updates that can make a book cross. 102,856 of them left a symbol's book with best bid > best ask, and 87 left it locked (best bid = best ask). Every crossed case is accounted for (`results/raw/m2/book_replay_baseline.txt`). The 87 locked cases haven't been broken down yet.
 - 99.8% happened while the symbol was halted (`H`), paused (`P`, a volatility pause) or in quotation-only mode (`Q`), according to `H` (Stock Trading Action) messages. Orders accumulate in those states without matching.
-- The remaining 199 happened within 10 ms of the symbol resuming to `T`, before the reopening cross executed.
+- The remaining 199 happened within 10 ms of the symbol resuming to `T` from a volatility pause (`P`), before the reopening cross executed (R-028).
 - Only 31 symbols are involved, the most frequent being small caps (SMX has 83,820). None happened during uninterrupted trading, meaning more than 10 ms after a resume.
 
 ### Implementations (ablation)
@@ -57,7 +57,7 @@ Why each change should help:
 2. **Property test:** random streams compared against a brute-force model that rebuilds every level from a plain map of references.
 3. **Differential test:** all four implementations run on random multi-symbol streams with wide price ranges and injected anomalies. They must produce the same top-of-book hash after every message, the same counters and errors, and pass the full invariant check.
 4. **Full-day differential:** all four agree on the top-of-book hash after every one of the 343,399,559 book-changing messages of the dev day.
-5. **Mid-day invariant checks:** the full consistency check runs after every 1 GiB chunk of the day, while millions of orders are live. An end-of-day check alone proves little, because the book is empty by then. Tests confirm that the checker does fail on corrupted level totals, order shares, index entries and queue links.
+5. **Mid-day invariant checks** (including strict price-level ordering, R-029): the full consistency check runs after every 1 GiB chunk of the day, while millions of orders are live. An end-of-day check alone proves little, because the book is empty by then. Tests confirm that the checker does fail on corrupted level totals, order shares, index entries and queue links.
 
 ### Results and trade-offs
 On full-day throughput, each step helps (R-024): pool 1.22×, then open addressing 2.04×, then sorted-vector levels 2.63× over the baseline. The open-addressing index is the biggest single win, which fits it being the structure every E, X, D and U message has to look up.

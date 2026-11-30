@@ -1,6 +1,6 @@
 # Plan: C++ limit order book + order-flow signal research
 
-> **2026-11-29: the sprint is done** (repo: github.com/Prabhav-G/itch-lob). M0 and M1 are mostly complete. Still open from them: `itch_filter` and ticker selection, which are needed before research. M2 started 2026-11-29, ahead of schedule.
+> **2026-11-29: the sprint is done** (repo: github.com/Prabhav-G/itch-lob). M0 and M1 are mostly complete. Still open from them: `itch_filter` and ticker selection, which are needed before research. M2 (order book, four implementations, ablation) completed 2026-11-29, ahead of schedule; two full audits followed (see RESULTS_LOG). Next: M3.
 >
 > **Original note: one-day sprint first.** To get a resume submittable right away, a reduced M0 + M1 is done in one day: the ITCH 5.0 parser, `itch_stats`, the Python cross-check and a throughput benchmark on the dev day. It gets pushed to GitHub as a public repo. After that, the schedule below resumes, and whatever M0/M1 items the sprint skipped (CI on both operating systems, `itch_filter`, ticker selection) are finished in week 1.
 

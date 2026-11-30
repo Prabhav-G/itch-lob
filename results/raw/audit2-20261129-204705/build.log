@@ -1,0 +1,49 @@
+-- The CXX compiler identification is AppleClang 17.0.0.17000319
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Found ZLIB: /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/lib/libz.tbd (found version "1.2.12")
+-- The C compiler identification is AppleClang 17.0.0.17000319
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE
+-- Configuring done (1.5s)
+-- Generating done (0.1s)
+-- Build files have been written to: /Users/prabhavgoel/Desktop/Quant_Project/build/release
+[ 10%] Building CXX object CMakeFiles/book_bench.dir/cpp/apps/book_bench.cpp.o
+[ 10%] Building CXX object CMakeFiles/itch_stats.dir/cpp/apps/itch_stats.cpp.o
+[ 15%] Building CXX object CMakeFiles/book_replay.dir/cpp/apps/book_replay.cpp.o
+[ 20%] Building CXX object CMakeFiles/itch_bench.dir/cpp/apps/itch_bench.cpp.o
+[ 25%] Building CXX object _deps/googletest-build/googletest/CMakeFiles/gtest.dir/src/gtest-all.cc.o
+[ 30%] Linking CXX executable itch_stats
+[ 30%] Built target itch_stats
+[ 35%] Linking CXX executable itch_bench
+[ 35%] Built target itch_bench
+[ 40%] Linking CXX executable book_replay
+[ 40%] Built target book_replay
+[ 45%] Linking CXX executable book_bench
+[ 45%] Built target book_bench
+[ 50%] Linking CXX static library ../../../lib/libgtest.a
+[ 50%] Built target gtest
+[ 60%] Building CXX object _deps/googletest-build/googletest/CMakeFiles/gtest_main.dir/src/gtest_main.cc.o
+[ 60%] Building CXX object _deps/googletest-build/googlemock/CMakeFiles/gmock.dir/src/gmock-all.cc.o
+[ 65%] Linking CXX static library ../../../lib/libgtest_main.a
+[ 65%] Built target gtest_main
+[ 75%] Building CXX object CMakeFiles/test_book.dir/cpp/tests/test_book.cpp.o
+[ 75%] Building CXX object CMakeFiles/test_parser.dir/cpp/tests/test_parser.cpp.o
+[ 80%] Linking CXX static library ../../../lib/libgmock.a
+[ 80%] Built target gmock
+[ 85%] Building CXX object _deps/googletest-build/googlemock/CMakeFiles/gmock_main.dir/src/gmock_main.cc.o
+[ 90%] Linking CXX static library ../../../lib/libgmock_main.a
+[ 90%] Built target gmock_main
+[ 95%] Linking CXX executable test_parser
+[ 95%] Built target test_parser
+[100%] Linking CXX executable test_book
+[100%] Built target test_book

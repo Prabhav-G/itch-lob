@@ -7,7 +7,7 @@ Done so far: the parser (checked against an independently written Python decoder
 ## Results (dev day: Nasdaq ITCH file `S112825-v50`, Fri 2025-11-28, half trading day)
 
 <!-- RESULTS:BEGIN -->
-Every number below cites a row in [RESULTS_LOG.md](RESULTS_LOG.md). All of them were produced by `scripts/reproduce_all.sh` from a clean build of commit `5aeb1b5`, on AC power. Hardware: Apple M3 MacBook Air (fanless), 24 GB RAM, Apple clang 17 `-O3 -mcpu=native` ([docs/HARDWARE.md](docs/HARDWARE.md)).
+Every number below cites a row in [RESULTS_LOG.md](RESULTS_LOG.md). The benchmark numbers were produced by `scripts/reproduce_all.sh` from a clean build of commit `5aeb1b5`, and the audit-2 checks (R-027 to R-029) from commit `d846753`. Everything was run on AC power. Hardware: Apple M3 MacBook Air (fanless), 24 GB RAM, Apple clang 17 `-O3 -mcpu=native` ([docs/HARDWARE.md](docs/HARDWARE.md)).
 
 ### Parser
 
@@ -16,7 +16,7 @@ Every number below cites a row in [RESULTS_LOG.md](RESULTS_LOG.md). All of them 
 | Messages decoded | **353,357,889** (11.27 GB uncompressed, 17 message types, 12,077 stocks) | R-001, R-017 |
 | C++ vs independent Python decoder (per-type + per-stock field checksum) | **exact match** (reproduced byte for byte on rerun) | R-002, R-017 |
 | C++ mmap vs C++ `.gz` streaming | **exact match** | R-003, R-017 |
-| Framing/spec errors | 0 unknown types, 0 bad lengths, 0 trailing bytes | R-004 |
+| Framing/spec errors | 0 unknown types, 0 bad lengths, 0 trailing bytes; file ends with End of Messages | R-004, R-027 |
 | Sanity checks | 0 timestamp reversals, 0 out-of-range timestamps, sides or prices | R-005 |
 
 Throughput, full day. 10 runs each; the table shows the median, with the range in brackets.
@@ -36,9 +36,9 @@ In memory, full decoding is 5.2× faster than the fastest way of getting the byt
 |---|---|---|
 | Book anomalies (unknown/duplicate order ref, over-execute/cancel, bad side, locate mismatch) | **0** across 343,399,559 book-changing messages | R-018 |
 | Orders left at end of day | 0 (peak 5,104,025 live) | R-018 |
-| Four implementations agree on top of book after **every** message | identical hash | R-019 |
-| Full invariant check mid-day (3.6M–5.0M live orders) | 10 of 10 PASS | R-019 |
-| Crossed books | all 102,856 crossed updates came while a symbol was halted, paused or quote-only, or within 10 ms of resuming | R-018 |
+| Four implementations agree on top of book after every **book-changing** message (343,399,559 of 353,357,889) | identical hash | R-019 |
+| Full invariant check mid-day (3.6M–5.0M live orders), including price-level ordering | 10 of 10 PASS | R-019, R-029 |
+| Crossed books | all 102,856 crossed updates came while a symbol was halted, paused or quote-only, or within 10 ms of resuming from a volatility pause | R-018, R-028 |
 
 **Data-structure ablation** (parse + book update, data in RAM; throughput is the median of 5 runs; latency comes from one full-day run, with each of 353M messages timed individually):
 
