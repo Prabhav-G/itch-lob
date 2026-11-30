@@ -37,7 +37,7 @@ Caveats to confirm in M0:
 
 Goal: all downloaded market data can be deleted with one command once the project is finished, and the GitHub repo still holds every result and stays reproducible.
 
-1. **One place for bulky data.** Every large file lives under `data/raw/` (downloaded `.gz` files and their uncompressed `.bin` files) or `data/derived/` (per-ticker filtered ITCH subsets, book-event files, feature files). Both are gitignored. Nothing large goes anywhere else: no copies in `results/`, the scratchpad or notebooks.
+1. **One place for bulky data.** Every large file lives under `data/raw/` (downloaded `.gz` files and their uncompressed `.bin` files) or `data/derived/` (per-ticker filtered ITCH subsets, book-event files, feature files). Both are gitignored. Nothing large goes anywhere else: no copies in `results/`, temp folders or notebooks.
 2. **Small, committed outputs.** Anything the README, results log or research report cites is saved as a small file under `results/` or `research/reports/` and committed: digests, benchmark logs, regression tables, figures, and per-ticker summary statistics. Rule of thumb: under 5 MB per file.
 3. **Low peak disk use.** Process one research day at a time: download → `itch_filter` to the chosen tickers → keep the filtered subset in `data/derived/` → delete that day's `.gz`. At most two full raw days stay on disk at once (the dev day plus one other, for benchmarks). Expected peak is about 30 GB, not 100 GB.
 4. **Reproducible after deletion.** `data/MANIFEST.md` records the name, URL, byte size and SHA-256 of every downloaded file. `scripts/download_itch.sh` plus the scripts that rebuild `data/derived/` reproduce all of it from scratch.
