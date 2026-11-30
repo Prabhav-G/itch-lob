@@ -55,7 +55,7 @@ In memory, full decoding is 5.2× faster than the fastest way of getting the byt
 
 | Check | Result | Log |
 |---|---|---|
-| Matches a naive O(n) reference matcher on 160K random operations (identical reports) | **exact match**; 2 seeded bugs caught | R-034 |
+| Matches a naive O(n) reference matcher on 160K random operations (identical reports), plus fuzzing against it | **exact match**; 0 differences in 100K fuzzed streams; seeded bugs caught | R-034, R-037 |
 | Throughput, 10M ops (55% passive, 15% marketable, 25% cancel, 5% replace) | **40.9 ns/op (24.5M ops/s)**, median of 10 runs, on battery | R-035 |
 | Per-operation latency | p99 **167 ns**, p99.9 708 ns (p50 is at the 41.7 ns timer resolution) | R-036 |
 

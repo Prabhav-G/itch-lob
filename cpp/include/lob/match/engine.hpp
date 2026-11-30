@@ -121,9 +121,6 @@ class Engine {
     const uint32_t s = index_.find(id);
     return s == book::kNil ? 0 : pool_[s].price;
   }
-  template <class F> void for_each_level(Side side, F&& f) const {  // best first
-    if (side == Side::kBid) bids_.for_each(f); else asks_.for_each(f);
-  }
   // Order ids at a price level, oldest first.
   std::vector<uint64_t> queue(Side side, uint32_t price) const {
     std::vector<uint64_t> out;

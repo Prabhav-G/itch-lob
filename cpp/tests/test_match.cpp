@@ -117,6 +117,18 @@ TEST(Match, ReplaceSizeDownKeepsPriorityOtherwiseLoses) {
   EXPECT_TRUE(e.check_invariants());
 }
 
+TEST(Match, QueriesTrackRestingState) {
+  Engine e; Rec out;
+  e.submit(L(1, B, 100, 10), out);
+  EXPECT_EQ(e.price_of(1), 100u); EXPECT_EQ(e.leaves(1), 10u);
+  e.replace(1, 102, 4, out);
+  EXPECT_EQ(e.price_of(1), 102u); EXPECT_EQ(e.leaves(1), 4u);
+  e.submit(L(2, S, 102, 4), out);  // fills order 1 completely
+  EXPECT_EQ(e.price_of(1), 0u); EXPECT_EQ(e.leaves(1), 0u);
+  EXPECT_EQ(e.price_of(2), 0u);  // aggressor fully filled, never rested
+  EXPECT_EQ(e.price_of(99), 0u);
+}
+
 TEST(Match, Rejects) {
   Engine e; Rec out;
   e.submit(L(1, B, 100, 0), out);

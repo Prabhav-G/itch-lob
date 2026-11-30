@@ -85,7 +85,7 @@ The **independent** reference check is still to come in M3. A separately written
 
 Every outcome is reported through a sink callback: Ack, Reject, Fill (one per side of each trade), Cancelled and Replaced.
 
-**Data structures** are the ones M2 measured: pooled orders with intrusive FIFO links, an open-addressing id index, and sorted-vector price levels with the best price at the back. The sorted-vector levels had the best throughput in M2, and the engine's working set (a few thousand resting orders) is far below the deep-book case where M2 found the tail-latency cost.
+**Data structures** are the ones M2 measured: pooled orders with intrusive FIFO links, an open-addressing id index, and sorted-vector price levels with the best price at the back. The sorted-vector levels had the best throughput in M2. M2 also found they have a worse p99.9 than `std::map` levels on the real day. Whether that matters here, where about 3,000 orders are resting at the end of the synthetic flow, hasn't been measured with a `std::map` variant of the engine.
 
 **Correctness:**
 - **Property test:** random streams must produce a report sequence identical to a naive matcher, which scans every resting order to find the best one and shares no data structures with the engine. Invariants are checked after every operation, including that the resting book is never crossed.
