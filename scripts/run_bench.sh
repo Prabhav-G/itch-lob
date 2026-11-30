@@ -6,7 +6,7 @@ GZ="$1"; RUNS="${2:-10}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 RAW="${GZ%.gz}.bin"
 STAMP="$(date +%Y%m%d-%H%M%S)"
-OUT="$ROOT/results/raw/bench-$STAMP"
+OUT="${OUT_DIR:-$ROOT/results/raw/bench-$STAMP}"
 mkdir -p "$OUT"
 BIN="$ROOT/build/release/itch_bench"
 

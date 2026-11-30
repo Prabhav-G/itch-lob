@@ -5,7 +5,7 @@
 set -euo pipefail
 RAW="$1"; RUNS="${2:-5}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"
-OUT="$ROOT/results/raw/book-bench-$(date +%Y%m%d-%H%M%S)"
+OUT="${OUT_DIR:-$ROOT/results/raw/book-bench-$(date +%Y%m%d-%H%M%S)}"
 mkdir -p "$OUT"
 BIN="$ROOT/build/release/book_bench"
 {

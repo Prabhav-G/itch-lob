@@ -6,7 +6,7 @@ set -euo pipefail
 GZ="$1"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 RAW="${GZ%.gz}.bin"
-OUT="$ROOT/results/raw/$(basename "${GZ%%.*}")"
+OUT="${OUT_DIR:-$ROOT/results/raw/$(basename "${GZ%%.*}")}"
 mkdir -p "$OUT"
 BIN="$ROOT/build/release/itch_stats"
 
