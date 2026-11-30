@@ -3,6 +3,7 @@
 //
 //   itch_stats <file> [--json out.json]
 #include <chrono>
+#include <exception>
 #include <cstdio>
 #include <cstring>
 #include <memory>
@@ -23,7 +24,13 @@ int main(int argc, char** argv) {
 
   auto d = std::make_unique<lob::itch::Digest>();  // large; keep off the stack
   const auto t0 = std::chrono::steady_clock::now();
-  const lob::itch::ParseResult r = lob::io::parse_file(path, *d);
+  lob::itch::ParseResult r;
+  try {
+    r = lob::io::parse_file(path, *d);
+  } catch (const std::exception& ex) {
+    std::fprintf(stderr, "ERROR: %s\n", ex.what());
+    return 1;
+  }
   const double secs = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
 
   std::printf("file: %s\nstatus: %d (0=ok)\nmessages: %llu\nbytes consumed: %llu\n", path.c_str(),
@@ -40,6 +47,8 @@ int main(int argc, char** argv) {
               static_cast<unsigned long long>(d->bad_side),
               static_cast<unsigned long long>(d->bad_price),
               static_cast<unsigned long long>(d->bad_ts));
+  const bool eom = d->last_type == 'S' && d->last_event_code == 'C';
+  std::printf("ends with End of Messages (S/C): %s\n", eom ? "yes" : "NO");
   std::printf("wall time: %.3f s (single run, not a benchmark)\n\n%-6s %15s\n", secs, "type",
               "count");
   for (int t = 0; t < 256; ++t)

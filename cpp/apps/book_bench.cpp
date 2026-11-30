@@ -178,7 +178,10 @@ int run(const std::string& mode, const std::string& path, int runs) {
           const uint16_t len = lob::itch::load_be16(p + off);
           if (off + 2 + len > size) break;
           const uint8_t* m = p + off + 2;
-          if (lob::itch::kMessageLength[m[0]] != len) { std::fprintf(stderr, "bad msg\n"); std::exit(1); }
+          if (len == 0 || lob::itch::kMessageLength[m[0]] != len) {  // check len before reading m[0]
+            std::fprintf(stderr, "bad msg\n");
+            std::exit(1);
+          }
           const uint64_t a = ticks();
           lob::itch::detail::dispatch(m, *b);
           const uint64_t d = ticks() - a;

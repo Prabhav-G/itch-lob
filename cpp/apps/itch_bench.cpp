@@ -36,6 +36,10 @@ size_t frame_buf(const uint8_t* p, size_t size, std::array<uint64_t, 256>& count
   while (off + 2 <= size) {
     const uint16_t len = lob::itch::load_be16(p + off);
     if (off + 2 + len > size) break;
+    if (len == 0) {  // a zero-length frame has no type byte; reading p[off + 2] could overrun
+      std::fprintf(stderr, "ERROR: zero-length frame at byte %zu\n", off);
+      std::exit(1);
+    }
     ++counts[p[off + 2]];
     off += 2 + size_t{len};
     ++n;

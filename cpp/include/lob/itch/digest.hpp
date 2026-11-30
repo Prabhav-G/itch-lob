@@ -59,12 +59,15 @@ struct Digest : NullHandler {
   static constexpr uint32_t kMaxPrice4 = 2'000'000'000u;
   static constexpr uint64_t kDayNs = 86'400'000'000'000ull;
   uint64_t bad_side = 0, bad_price = 0, bad_ts = 0;
+  // Completeness: a full ITCH day ends with System Event 'C' (End of Messages).
+  char last_type = 0, last_event_code = 0;
   void check_order(char side, uint32_t price) {
     bad_side += (side != 'B' && side != 'S');
     bad_price += price > kMaxPrice4;
   }
 
   void add(const Header& h, uint64_t d) {
+    last_type = h.type;
     bad_ts += h.timestamp >= kDayNs;
     auto& t = by_type[static_cast<uint8_t>(h.type)];
     ++t.count; t.sum += d;
@@ -76,7 +79,10 @@ struct Digest : NullHandler {
   }
 
   using NullHandler::on;
-  void on(const SystemEvent& m) { add(m.h, dg::fields(m.h, m.event_code)); }
+  void on(const SystemEvent& m) {
+    add(m.h, dg::fields(m.h, m.event_code));
+    last_event_code = m.event_code;
+  }
   void on(const StockDirectory& m) {
     std::string s(m.stock.data(), m.stock.size());
     while (!s.empty() && s.back() == ' ') s.pop_back();

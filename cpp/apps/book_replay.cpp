@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <exception>
 #include <vector>
 #include <cstdio>
 #include <cstring>
@@ -33,8 +34,15 @@ struct Diag : lob::book::OrderBook {
   std::vector<Ex> t_examples;  // crossed while 'T', more than 10 ms after a resume
   uint64_t t_within_10ms = 0;
   std::vector<uint64_t> last_resume_ts = std::vector<uint64_t>(65536, 0);
+  // State the symbol was in just before its last switch to 'T' ('?' = no
+  // earlier 'H' message that day, i.e. the day's first trading-state message).
+  std::vector<char> resumed_from = std::vector<char>(65536, '?');
+  uint64_t t_within_10ms_from[256] = {};
   void on(const lob::itch::StockTradingAction& m) {
-    if (m.trading_state == 'T' && state[m.h.stock_locate] != 'T') last_resume_ts[m.h.stock_locate] = m.h.timestamp;
+    if (m.trading_state == 'T' && state[m.h.stock_locate] != 'T') {
+      last_resume_ts[m.h.stock_locate] = m.h.timestamp;
+      resumed_from[m.h.stock_locate] = state[m.h.stock_locate];
+    }
     state[m.h.stock_locate] = m.trading_state;
   }
   void after(const lob::itch::Header& h, uint64_t before) {
@@ -43,7 +51,10 @@ struct Diag : lob::book::OrderBook {
     crossed_by_state[static_cast<uint8_t>(state[h.stock_locate])] += d;
     if (state[h.stock_locate] == 'T') {
       const uint64_t since = last_resume_ts[h.stock_locate] ? h.timestamp - last_resume_ts[h.stock_locate] : ~0ull;
-      if (since < 10'000'000ull) t_within_10ms += d;  // within 10 ms of a resume
+      if (since < 10'000'000ull) {  // within 10 ms of switching to 'T'
+        t_within_10ms += d;
+        t_within_10ms_from[static_cast<uint8_t>(resumed_from[h.stock_locate])] += d;
+      }
       else if (t_examples.size() < 15) t_examples.push_back({h.timestamp, h.stock_locate, since});
     }
     crossed_by_bucket[h.timestamp / 1'800'000'000'000ull] += d;
@@ -71,7 +82,13 @@ int main(int argc, char** argv) {
 
   auto book = std::make_unique<Diag>();
   const auto t0 = std::chrono::steady_clock::now();
-  const auto r = lob::io::parse_file(argv[1], *book);
+  lob::itch::ParseResult r;
+  try {
+    r = lob::io::parse_file(argv[1], *book);
+  } catch (const std::exception& ex) {
+    std::fprintf(stderr, "ERROR: %s\n", ex.what());
+    return 1;
+  }
   const double secs = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
 
   const auto& c = book->counters();
@@ -108,6 +125,10 @@ int main(int argc, char** argv) {
       std::printf("  state '%c': %llu\n", i, (unsigned long long)book->crossed_by_state[i]);
   std::printf("crossed while 'T' within 10 ms of a resume to 'T': %llu\n",
               (unsigned long long)book->t_within_10ms);
+  for (int i = 0; i < 256; ++i)
+    if (book->t_within_10ms_from[i])
+      std::printf("  of which switched to 'T' from state '%c': %llu\n", i,
+                  (unsigned long long)book->t_within_10ms_from[i]);
   std::printf("crossed while 'T' otherwise (first %zu shown; time, symbol, ms since resume or 'never'):\n",
               book->t_examples.size());
   for (auto& x : book->t_examples) {

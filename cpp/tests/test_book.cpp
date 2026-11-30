@@ -392,6 +392,12 @@ struct CorruptFast : B {
   void bump_order_shares() { this->pool_[0].shares += 1; }
   void break_link() { this->pool_[0].prev = 12345; }
 };
+struct CorruptVec : lob::book::OpenVecBook {
+  void swap_levels() {  // two bid levels out of order
+    auto& v = this->stocks_[kLoc].bids.v;
+    std::swap(v[0], v[1]);
+  }
+};
 std::vector<uint8_t> small_book() {
   return cat({add(1, 'B', 100, 1000), add(2, 'B', 50, 1000), add(3, 'S', 70, 1005)});
 }
@@ -426,3 +432,12 @@ void corruption_detected() {
 TEST(Invariants, CheckerDetectsCorruptionPool) { corruption_detected<lob::book::PoolMapBook>(); }
 TEST(Invariants, CheckerDetectsCorruptionOpen) { corruption_detected<lob::book::OpenMapBook>(); }
 TEST(Invariants, CheckerDetectsCorruptionVec) { corruption_detected<lob::book::OpenVecBook>(); }
+
+TEST(Invariants, CheckerDetectsUnsortedVecLevels) {
+  auto buf = cat({add(1, 'B', 100, 1000), add(2, 'B', 50, 1001), add(3, 'S', 70, 1005)});
+  CorruptVec b;
+  lob::itch::parse(buf.data(), buf.size(), b);
+  ASSERT_TRUE(b.check_invariants());
+  b.swap_levels();
+  EXPECT_FALSE(b.check_invariants());
+}

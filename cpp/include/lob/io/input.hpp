@@ -103,7 +103,14 @@ itch::ParseResult parse_gz_file(const std::string& path, Handler& h) {
     return static_cast<size_t>(n);
   };
   itch::ParseResult r = parse_stream(reader, h);
+  // zlib reports a truncated or corrupt stream via gzerror (e.g. Z_BUF_ERROR
+  // "unexpected end of file"), not via gzread's return value; check it so a
+  // download cut off at a message boundary can't pass as a complete file.
+  int err = Z_OK;
+  const char* msg = ::gzerror(f, &err);
+  const std::string emsg = msg ? msg : "";
   ::gzclose(f);
+  if (err != Z_OK) throw std::runtime_error("gzip stream error: " + emsg);
   return r;
 }
 

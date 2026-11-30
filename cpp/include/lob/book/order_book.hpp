@@ -147,7 +147,13 @@ class OrderBook : public itch::NullHandler {
     size_t seen = 0;
     for (size_t l = 0; l < books_.size(); ++l) {
       auto check_side = [&](const auto& levels, Side side) {
+        bool first = true;
+        uint32_t prev_px = 0;
         for (const auto& [price, lvl] : levels) {
+          // best first: bids strictly decreasing, asks strictly increasing
+          if (!first && (side == Side::kBid ? price >= prev_px : price <= prev_px)) return false;
+          first = false;
+          prev_px = price;
           if (lvl.fifo.empty() || lvl.orders != lvl.fifo.size()) return false;
           uint64_t sum = 0;
           for (uint64_t ref : lvl.fifo) {

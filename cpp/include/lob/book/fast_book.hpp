@@ -282,8 +282,19 @@ class BasicBook : public itch::NullHandler {
         if (prev != lv.tail || n != lv.orders || n == 0 || sum != lv.shares) ok = false;
         seen += n;
       };
-      stocks_[l].bids.for_each([&](const PLevel& lv) { check(lv, Side::kBid); });
-      stocks_[l].asks.for_each([&](const PLevel& lv) { check(lv, Side::kAsk); });
+      // for_each visits best first: bids must be strictly decreasing, asks
+      // strictly increasing (catches an unsorted VecLevels, whose best() would
+      // otherwise be wrong).
+      bool first = true;
+      uint32_t prev_px = 0;
+      auto sorted = [&](const PLevel& lv, Side side) {
+        if (!first && (side == Side::kBid ? lv.price >= prev_px : lv.price <= prev_px)) ok = false;
+        first = false;
+        prev_px = lv.price;
+      };
+      stocks_[l].bids.for_each([&](const PLevel& lv) { sorted(lv, Side::kBid); check(lv, Side::kBid); });
+      first = true;
+      stocks_[l].asks.for_each([&](const PLevel& lv) { sorted(lv, Side::kAsk); check(lv, Side::kAsk); });
       if (!ok) return false;
     }
     return seen == index_.size();
