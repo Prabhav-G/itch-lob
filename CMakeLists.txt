@@ -43,6 +43,9 @@ target_link_libraries(book_bench PRIVATE lob)
 add_executable(book_topn cpp/apps/book_topn.cpp)
 target_link_libraries(book_topn PRIVATE lob)
 
+add_executable(match_bench cpp/apps/match_bench.cpp)
+target_link_libraries(match_bench PRIVATE lob)
+
 # ---- fuzzing ----
 # Random-input drivers build everywhere (and run as tests). With
 # -DLOB_FUZZ=ON and clang, the same targets also build as coverage-guided
@@ -69,7 +72,7 @@ if(BUILD_TESTING)
   set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
   FetchContent_MakeAvailable(googletest)
   include(GoogleTest)
-  foreach(t test_parser test_book)
+  foreach(t test_parser test_book test_match)
     add_executable(${t} cpp/tests/${t}.cpp)
     target_link_libraries(${t} PRIVATE lob GTest::gtest_main)
     # gtest headers trip some of our stricter warnings
