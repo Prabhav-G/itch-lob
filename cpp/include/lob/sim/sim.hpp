@@ -60,7 +60,12 @@
 //
 // Not modelled (limitations): market impact of shadow orders on other
 // participants (history is replayed unchanged); hidden/reserve liquidity;
-// venues other than Nasdaq; the reopening auction after a halt (a shadow
+// venues other than Nasdaq; shares we took from a real order with an
+// aggressive shadow order are still counted in the queue ahead of a later
+// passive shadow order behind that same real order (conservative: such a
+// passive order can fill later than it should; only arises when a strategy
+// trades through a level and then rests on the same side at that level); the
+// reopening auction after a halt (a shadow
 // order resting through a halt is not filled by the reopening cross, since
 // cross executions are not attributable; it can fill afterwards in continuous
 // trading).

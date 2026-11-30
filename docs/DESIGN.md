@@ -125,4 +125,5 @@ On a probe of 800 passive orders, these give 81.6%, 87.9% and 89.0% of shares fi
 - market impact of shadow orders on other participants
 - hidden, reserve and midpoint liquidity
 - venues other than Nasdaq
-- the reopening auction after a halt. A shadow order resting through a halt isn't filled by the reopening cross, because cross executions can't be attributed to particular orders. It can still fill once continuous trading resumes. There's also no ground truth for orders that never existed, so fill rates are model estimates bounded by the pessimistic and optimistic models.
+- the reopening auction after a halt.
+- Our own consumption of a real order isn't subtracted from the queue ahead of a later passive shadow order resting behind that same real order. The result is conservative (it can fill later than it should). It only happens when a strategy takes liquidity at a level and then rests on the same side at that same level; one-sided execution algorithms don't do this. A shadow order resting through a halt isn't filled by the reopening cross, because cross executions can't be attributed to particular orders. It can still fill once continuous trading resumes. There's also no ground truth for orders that never existed, so fill rates are model estimates bounded by the pessimistic and optimistic models.

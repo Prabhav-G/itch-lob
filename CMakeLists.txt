@@ -52,6 +52,9 @@ target_link_libraries(sim_probe PRIVATE lob)
 add_executable(fifo_check cpp/apps/fifo_check.cpp)
 target_link_libraries(fifo_check PRIVATE lob)
 
+add_executable(oms_demo cpp/apps/oms_demo.cpp)
+target_link_libraries(oms_demo PRIVATE lob)
+
 # ---- fuzzing ----
 # Random-input drivers build everywhere (and run as tests). With
 # -DLOB_FUZZ=ON and clang, the same targets also build as coverage-guided
@@ -80,7 +83,7 @@ if(BUILD_TESTING)
   set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
   FetchContent_MakeAvailable(googletest)
   include(GoogleTest)
-  foreach(t test_parser test_book test_match test_sim)
+  foreach(t test_parser test_book test_match test_sim test_oms)
     add_executable(${t} cpp/tests/${t}.cpp)
     target_link_libraries(${t} PRIVATE lob GTest::gtest_main)
     # gtest headers trip some of our stricter warnings
