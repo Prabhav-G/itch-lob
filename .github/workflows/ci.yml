@@ -25,3 +25,19 @@ jobs:
         env:
           LOB_BUILD: ${{ matrix.preset }}
         run: uv run --with pytest pytest -q
+
+  fuzz:
+    # Coverage-guided libFuzzer (clang) with ASan + UBSan on Linux.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install clang and zlib
+        run: sudo apt-get update && sudo apt-get install -y clang zlib1g-dev
+      - name: Configure
+        run: cmake -S . -B build/fuzz -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_CXX_COMPILER=clang++ -DLOB_FUZZ=ON -DBUILD_TESTING=OFF
+      - name: Build
+        run: cmake --build build/fuzz -j 4 --target fuzz_parser fuzz_book
+      - name: Fuzz parser (120 s)
+        run: mkdir -p corpus/parser && build/fuzz/fuzz_parser corpus/parser -max_total_time=120 -max_len=4096 -print_final_stats=1
+      - name: Fuzz order books (120 s)
+        run: mkdir -p corpus/book && build/fuzz/fuzz_book corpus/book -max_total_time=120 -max_len=6000 -print_final_stats=1

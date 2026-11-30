@@ -43,6 +43,22 @@ target_link_libraries(book_bench PRIVATE lob)
 add_executable(book_topn cpp/apps/book_topn.cpp)
 target_link_libraries(book_topn PRIVATE lob)
 
+# ---- fuzzing ----
+# Random-input drivers build everywhere (and run as tests). With
+# -DLOB_FUZZ=ON and clang, the same targets also build as coverage-guided
+# libFuzzer binaries (CI runs these on Linux; Apple clang lacks libFuzzer).
+option(LOB_FUZZ "Build libFuzzer targets (clang only)" OFF)
+foreach(t fuzz_parser fuzz_book)
+  add_executable(${t}_random cpp/fuzz/${t}.cpp cpp/fuzz/random_driver.cpp)
+  target_link_libraries(${t}_random PRIVATE lob)
+  if(LOB_FUZZ)
+    add_executable(${t} cpp/fuzz/${t}.cpp)
+    target_link_libraries(${t} PRIVATE lob)
+    target_compile_options(${t} PRIVATE -fsanitize=fuzzer,address,undefined -fno-omit-frame-pointer)
+    target_link_options(${t} PRIVATE -fsanitize=fuzzer,address,undefined)
+  endif()
+endforeach()
+
 # ---- tests ----
 include(CTest)
 if(BUILD_TESTING)
@@ -60,4 +76,7 @@ if(BUILD_TESTING)
     target_compile_options(${t} PRIVATE -Wno-conversion)
     gtest_discover_tests(${t})
   endforeach()
+  # Short random-fuzz smoke runs on every test invocation (longer runs in CI).
+  add_test(NAME fuzz_parser_random COMMAND fuzz_parser_random 20000 1 2048)
+  add_test(NAME fuzz_book_random COMMAND fuzz_book_random 3000 1 3000)
 endif()

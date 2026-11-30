@@ -22,6 +22,7 @@ namespace lob::book {
 
 template <class Book>
 struct TopNChain : Book {
+  using Book::Book;
   static constexpr size_t kDepth = 5;
   struct Chain { uint64_t updates = 0; uint64_t hash = 0xcbf29ce484222325ull; uint64_t executed = 0; };
   std::vector<Chain> chain = std::vector<Chain>(65536);

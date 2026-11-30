@@ -82,7 +82,11 @@ struct BookCounters {
 
 class OrderBook : public itch::NullHandler {
  public:
-  OrderBook() : books_(65536) { orders_.reserve(1u << 20); }
+  // expected_orders sizes the order index up front. The default suits a full
+  // trading day; tests and fuzzers pass something small.
+  explicit OrderBook(size_t expected_orders = size_t{1} << 20) : books_(65536) {
+    orders_.reserve(expected_orders);
+  }
 
   using itch::NullHandler::on;
   void on(const itch::AddOrder& m) { add(m.h.stock_locate, m.order_ref, m.side, m.shares, m.price); }

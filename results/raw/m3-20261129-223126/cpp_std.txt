@@ -1,0 +1,5 @@
+book_topn: 353357889 messages, 343399559 updates, live_end=0, anomalies=0, locate_mismatch=0 -> /Users/prabhavgoel/Desktop/Quant_Project/results/raw/m3-20261129-223126/cpp_std.json
+
+real	3m0.357s
+user	2m40.998s
+sys	0m2.196s

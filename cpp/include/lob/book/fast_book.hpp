@@ -53,7 +53,8 @@ struct TopOfBook {
 
 struct StdIndex {
   std::unordered_map<uint64_t, uint32_t> m;
-  StdIndex() { m.reserve(1u << 20); }
+  // hint 0 = full-day default.
+  explicit StdIndex(size_t hint = 0) { m.reserve(hint ? hint : size_t{1} << 20); }
   uint32_t find(uint64_t ref) const {
     auto it = m.find(ref);
     return it == m.end() ? kNil : it->second;
@@ -68,7 +69,12 @@ struct StdIndex {
 // stay short under the heavy add/delete churn of an ITCH day.
 class OpenIndex {
  public:
-  OpenIndex() { rehash(1u << 22); }
+  // hint = initial slot count, rounded up to a power of two; 0 = full-day default.
+  explicit OpenIndex(size_t hint = 0) {
+    size_t cap = 16;
+    while (cap < hint) cap <<= 1;
+    rehash(hint ? cap : size_t{1} << 22);
+  }
   uint32_t find(uint64_t ref) const {
     for (size_t i = home(ref);; i = (i + 1) & mask_) {
       const Slot& s = slots_[i];
@@ -205,7 +211,13 @@ class BasicBook : public itch::NullHandler {
     typename LevelPolicy::Asks asks;
   };
 
-  BasicBook() : stocks_(65536) { pool_.reserve(1u << 23); }
+  // pool_reserve / index_hint size the order pool and index up front. The
+  // defaults suit a full trading day (and are what the benchmarks use); tests
+  // and fuzzers pass small values so building a book is cheap.
+  explicit BasicBook(size_t pool_reserve = size_t{1} << 23, size_t index_hint = 0)
+      : stocks_(65536), index_(index_hint) {
+    pool_.reserve(pool_reserve);
+  }
 
   using itch::NullHandler::on;
   void on(const itch::AddOrder& m) { add(m.h.stock_locate, m.order_ref, m.side, m.shares, m.price); }

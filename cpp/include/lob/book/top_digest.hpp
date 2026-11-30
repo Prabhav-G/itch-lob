@@ -16,6 +16,7 @@ inline TopOfBook top_of(const BasicBook<I, L>& b, uint16_t loc) { return b.top(l
 
 template <class Book>
 struct TopDigest : Book {
+  using Book::Book;
   uint64_t hash = 0xcbf29ce484222325ull;
   uint64_t updates = 0;
 

@@ -1,0 +1,5 @@
+book_topn: 353357889 messages, 343399559 updates, live_end=0, anomalies=0, locate_mismatch=0 -> /Users/prabhavgoel/Desktop/Quant_Project/results/raw/m3-20261129-223126/cpp_vec.json
+
+real	1m17.439s
+user	0m59.228s
+sys	0m1.602s

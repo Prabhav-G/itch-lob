@@ -1,0 +1,25 @@
+commit: 3ce6721e92fe46424aeab88b54b48215f47ff09b
+uncommitted tracked changes: 0
+date: 2026-11-30T06:31:26Z
+power: Now drawing from 'Battery Power'
+== C++ std
+book_topn: 353357889 messages, 343399559 updates, live_end=0, anomalies=0, locate_mismatch=0 -> /Users/prabhavgoel/Desktop/Quant_Project/results/raw/m3-20261129-223126/cpp_std.json
+
+real	3m0.357s
+user	2m40.998s
+sys	0m2.196s
+== C++ vec
+book_topn: 353357889 messages, 343399559 updates, live_end=0, anomalies=0, locate_mismatch=0 -> /Users/prabhavgoel/Desktop/Quant_Project/results/raw/m3-20261129-223126/cpp_vec.json
+
+real	1m17.439s
+user	0m59.228s
+sys	0m1.602s
+== Python reference (8 workers)
+python ref book: 353357889 messages, 343399559 updates, 12056 symbols, 671.7s -> /Users/prabhavgoel/Desktop/Quant_Project/results/raw/m3-20261129-223126/py.json
+
+real	11m11.791s
+user	72m42.032s
+sys	0m45.544s
+== compare
+C++ std vs Python: MATCH | symbols=12056 vs 12056 differing_symbols=0 updates=343399559 vs 343399559 | fields equal: {'messages': True, 'updates': True, 'live_end': True, 'anomalies': True}
+C++ vec vs Python: MATCH | symbols=12056 vs 12056 differing_symbols=0 updates=343399559 vs 343399559 | fields equal: {'messages': True, 'updates': True, 'live_end': True, 'anomalies': True}
