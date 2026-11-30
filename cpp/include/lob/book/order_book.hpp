@@ -84,7 +84,9 @@ class OrderBook : public itch::NullHandler {
  public:
   // expected_orders sizes the order index up front. The default suits a full
   // trading day; tests and fuzzers pass something small.
-  explicit OrderBook(size_t expected_orders = size_t{1} << 20) : books_(65536) {
+  // num_locates: size of the per-symbol table (ITCH stock locates are 16-bit).
+  explicit OrderBook(size_t expected_orders = size_t{1} << 20, size_t num_locates = 65536)
+      : books_(num_locates) {
     orders_.reserve(expected_orders);
   }
 

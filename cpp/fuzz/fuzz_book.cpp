@@ -67,8 +67,9 @@ template <class B>
 std::unique_ptr<lob::book::TopDigest<B>> replay(const std::vector<uint8_t>& s) {
   // Small capacity hints: the full-day defaults reserve hundreds of MB per book.
   std::unique_ptr<lob::book::TopDigest<B>> b;
-  if constexpr (std::is_same_v<B, lob::book::OrderBook>) b = std::make_unique<lob::book::TopDigest<B>>(64);
-  else b = std::make_unique<lob::book::TopDigest<B>>(64, 64);
+  // 4 symbol slots: the stream only uses locates 1..3.
+  if constexpr (std::is_same_v<B, lob::book::OrderBook>) b = std::make_unique<lob::book::TopDigest<B>>(64, 4);
+  else b = std::make_unique<lob::book::TopDigest<B>>(64, 64, 4);
   const auto r = lob::itch::parse(s.data(), s.size(), *b);
   if (r.status != lob::itch::ParseStatus::kOk) std::abort();  // we built valid frames
   if (!b->check_invariants()) std::abort();

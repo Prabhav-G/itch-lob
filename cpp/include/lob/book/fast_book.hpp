@@ -214,8 +214,11 @@ class BasicBook : public itch::NullHandler {
   // pool_reserve / index_hint size the order pool and index up front. The
   // defaults suit a full trading day (and are what the benchmarks use); tests
   // and fuzzers pass small values so building a book is cheap.
-  explicit BasicBook(size_t pool_reserve = size_t{1} << 23, size_t index_hint = 0)
-      : stocks_(65536), index_(index_hint) {
+  // num_locates: size of the per-symbol table (ITCH stock locates are 16-bit;
+  // callers passing fewer must only send locates below it, as the fuzzer does).
+  explicit BasicBook(size_t pool_reserve = size_t{1} << 23, size_t index_hint = 0,
+                     size_t num_locates = 65536)
+      : stocks_(num_locates), index_(index_hint) {
     pool_.reserve(pool_reserve);
   }
 
