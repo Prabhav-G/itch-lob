@@ -59,4 +59,11 @@ Why each change should help:
 4. **Full-day differential:** all four agree on the top-of-book hash after every one of the 343,399,559 book-changing messages of the dev day.
 5. **Mid-day invariant checks:** the full consistency check runs after every 1 GiB chunk of the day, while millions of orders are live. An end-of-day check alone proves little, because the book is empty by then. Tests confirm that the checker does fail on corrupted level totals, order shares, index entries and queue links.
 
+### Results and trade-offs
+On full-day throughput, each step helps (R-024): pool 1.22×, then open addressing 2.04×, then sorted-vector levels 2.63× over the baseline. The open-addressing index is the biggest single win, which fits it being the structure every E, X, D and U message has to look up.
+
+Throughput isn't the whole picture, though (R-025). `vec` has the best median (83 ns), but its p99.9 (1,833 ns) is worse than `open`'s (1,208 ns), mainly on adds and replaces. Inserting a new price level into a deep book shifts the elements behind it. So which one to pick depends on the goal: `vec` for bulk replay throughput, `open` if tail latency matters.
+
+The worst single messages, 63–345 ms, all on adds (R-026), line up with the hash index resizing while millions of orders are live. Timed alone, the resize-triggering insert takes 34–49 ms. The roughly 340 ms maxima for `std` and `pool` are larger than that and aren't fully explained. Pre-sizing the index from a prior day's peak would remove the resize from the hot path.
+
 The **independent** reference check is still to come in M3. A separately written Python book will be compared after every message, so this isn't only C++ checking C++.

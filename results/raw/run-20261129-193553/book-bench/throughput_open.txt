@@ -1,0 +1,6 @@
+run=0 secs=59.074018 messages=353357889 Mmsg_per_s=5.982 ns_per_msg=167.18
+run=1 secs=62.860450 messages=353357889 Mmsg_per_s=5.621 ns_per_msg=177.89
+run=2 secs=62.943882 messages=353357889 Mmsg_per_s=5.614 ns_per_msg=178.13
+run=3 secs=63.424239 messages=353357889 Mmsg_per_s=5.571 ns_per_msg=179.49
+run=4 secs=59.821346 messages=353357889 Mmsg_per_s=5.907 ns_per_msg=169.29
+SUMMARY mode=throughput runs=5 messages=353357889 median_secs=62.860450 min_secs=59.074018 max_secs=63.424239 median_Mmsg_per_s=5.621 min_Mmsg_per_s=5.571 max_Mmsg_per_s=5.982 median_ns_per_msg=177.89

@@ -1,0 +1,28 @@
+file: data/raw/S112825-v50.txt.gz
+status: 0 (0=ok)
+messages: 353357889
+bytes consumed: 11269366583
+timestamp decreases: 0   max timestamp (ns): 61500000025812
+sanity: side not B/S in A/F/P: 0   price > 200000.0000 in A/F/P: 0   timestamp >= 24h: 0
+wall time: 15.362 s (single run, not a benchmark)
+
+type             count
+A            127749680
+C               274414
+D            123270024
+E              8342301
+F              2419199
+H                12165
+I              5917866
+J                   57
+L               271136
+P              3708601
+Q                24183
+R                12076
+S                    6
+U             76437705
+V                    1
+X              4906236
+Y                12239
+
+digest written to /Users/prabhavgoel/Desktop/Quant_Project/results/raw/run-20261129-193553/verify/cpp_gz.json

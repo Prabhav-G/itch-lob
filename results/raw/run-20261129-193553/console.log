@@ -1,0 +1,304 @@
+commit: 5aeb1b57dfe33d6d02add9af5d8d46c38e29e72e
+uncommitted tracked changes: 0
+date: 2026-11-30T03:35:53Z
+power: Now drawing from 'AC Power'
+### clean release build
+### 1. parser full-day cross-check (C++ mmap, C++ gz, Python)
+== C++ raw
+file: data/raw/S112825-v50.txt.bin
+status: 0 (0=ok)
+messages: 353357889
+bytes consumed: 11269366583
+timestamp decreases: 0   max timestamp (ns): 61500000025812
+sanity: side not B/S in A/F/P: 0   price > 200000.0000 in A/F/P: 0   timestamp >= 24h: 0
+wall time: 17.984 s (single run, not a benchmark)
+
+type             count
+A            127749680
+C               274414
+D            123270024
+E              8342301
+F              2419199
+H                12165
+I              5917866
+J                   57
+L               271136
+P              3708601
+Q                24183
+R                12076
+S                    6
+U             76437705
+V                    1
+X              4906236
+Y                12239
+
+digest written to /Users/prabhavgoel/Desktop/Quant_Project/results/raw/run-20261129-193553/verify/cpp_raw.json
+== C++ gz
+== Python
+framing pass: 51.4s, 8 chunks
+decoded 353357889 messages in 165.0s -> /Users/prabhavgoel/Desktop/Quant_Project/results/raw/run-20261129-193553/verify/py.json
+
+real	2m45.143s
+user	13m28.893s
+sys	0m14.788s
+MATCH: messages=353357889 bytes=11269366583 types=17 locates=12077 ts_decreases=0
+MATCH: messages=353357889 bytes=11269366583 types=17 locates=12077 ts_decreases=0
+### 2. order book replay with crossed-book attribution
+file: data/raw/S112825-v50.txt.gz
+parse status: 0 (0=ok)
+messages: 353357889
+wall time: 145.362 s (single run, includes I/O; not a benchmark)
+adds=130168879 executes=8342301 executes_with_price=274414 cancels=4906236 deletes=123270024 replaces=76437705
+hidden_trades=3708601 cross_trades=24183 broken_trades=0 executed_shares=825737294
+live_orders_end=0 peak_live_orders=5104025
+crossed_after_update=102856 locked_after_update=87
+ERRORS: unknown_ref=0 duplicate_ref=0 over_execute=0 over_cancel=0 bad_side=0 locate_mismatch=0 total=0
+crossed updates by 30-min bucket (ET):
+  04:30  2
+  05:30  1
+  06:00  4
+  06:30  2
+  07:00  534
+  07:30  21
+  08:00  40
+  08:30  37
+  09:00  26
+  09:30  30920
+  10:00  32277
+  10:30  16291
+  11:00  5831
+  11:30  5525
+  12:00  4746
+  12:30  5644
+  13:00  844
+  13:30  13
+  14:00  13
+  14:30  7
+  15:00  6
+  15:30  7
+  16:00  33
+  16:30  32
+crossed updates by symbol trading state at the time:
+  state 'H': 3423
+  state 'P': 99222
+  state 'Q': 12
+  state 'T': 199
+crossed while 'T' within 10 ms of a resume to 'T': 199
+crossed while 'T' otherwise (first 0 shown; time, symbol, ms since resume or 'never'):
+symbols with crossed updates: 31; top 10:
+  SMX      83820
+  KTTA     8926
+  NXTT     3698
+  ADTX     2465
+  OST      601
+  SDM      585
+  PTNM     563
+  QMMM     379
+  MCTA     331
+  ANPA     316
+peak_rss_MB=691.8
+end_of_day_invariants=PASS (0.0 s, 0 live orders checked)
+### 3. all book implementations: top-of-book digest + mid-day invariant checks
+== std
+  check 1 after 33382416 msgs: live_orders=3567055 invariants=PASS
+  check 2 after 67604665 msgs: live_orders=3565612 invariants=PASS
+  check 3 after 101540229 msgs: live_orders=3655169 invariants=PASS
+  check 4 after 135462183 msgs: live_orders=3703992 invariants=PASS
+  check 5 after 169392112 msgs: live_orders=3741608 invariants=PASS
+  check 6 after 203101149 msgs: live_orders=3768207 invariants=PASS
+  check 7 after 236881384 msgs: live_orders=3773224 invariants=PASS
+  check 8 after 270618385 msgs: live_orders=3785112 invariants=PASS
+  check 9 after 304297803 msgs: live_orders=4079013 invariants=PASS
+  check 10 after 335651463 msgs: live_orders=5037256 invariants=PASS
+  check 11 after 353357889 msgs: live_orders=0 invariants=PASS
+DIGEST messages=353357889 updates=343399559 hash=e5cbe06fba9b03a7 errors=0 live_end=0 peak_live=5104025 crossed=102856 locked=87 mid_day_invariant_checks=11 failed=0 live_orders_at_checks=[0..5037256]
+== pool
+  check 1 after 33382416 msgs: live_orders=3567055 invariants=PASS
+  check 2 after 67604665 msgs: live_orders=3565612 invariants=PASS
+  check 3 after 101540229 msgs: live_orders=3655169 invariants=PASS
+  check 4 after 135462183 msgs: live_orders=3703992 invariants=PASS
+  check 5 after 169392112 msgs: live_orders=3741608 invariants=PASS
+  check 6 after 203101149 msgs: live_orders=3768207 invariants=PASS
+  check 7 after 236881384 msgs: live_orders=3773224 invariants=PASS
+  check 8 after 270618385 msgs: live_orders=3785112 invariants=PASS
+  check 9 after 304297803 msgs: live_orders=4079013 invariants=PASS
+  check 10 after 335651463 msgs: live_orders=5037256 invariants=PASS
+  check 11 after 353357889 msgs: live_orders=0 invariants=PASS
+DIGEST messages=353357889 updates=343399559 hash=e5cbe06fba9b03a7 errors=0 live_end=0 peak_live=5104025 crossed=102856 locked=87 mid_day_invariant_checks=11 failed=0 live_orders_at_checks=[0..5037256]
+== open
+  check 1 after 33382416 msgs: live_orders=3567055 invariants=PASS
+  check 2 after 67604665 msgs: live_orders=3565612 invariants=PASS
+  check 3 after 101540229 msgs: live_orders=3655169 invariants=PASS
+  check 4 after 135462183 msgs: live_orders=3703992 invariants=PASS
+  check 5 after 169392112 msgs: live_orders=3741608 invariants=PASS
+  check 6 after 203101149 msgs: live_orders=3768207 invariants=PASS
+  check 7 after 236881384 msgs: live_orders=3773224 invariants=PASS
+  check 8 after 270618385 msgs: live_orders=3785112 invariants=PASS
+  check 9 after 304297803 msgs: live_orders=4079013 invariants=PASS
+  check 10 after 335651463 msgs: live_orders=5037256 invariants=PASS
+  check 11 after 353357889 msgs: live_orders=0 invariants=PASS
+DIGEST messages=353357889 updates=343399559 hash=e5cbe06fba9b03a7 errors=0 live_end=0 peak_live=5104025 crossed=102856 locked=87 mid_day_invariant_checks=11 failed=0 live_orders_at_checks=[0..5037256]
+== vec
+  check 1 after 33382416 msgs: live_orders=3567055 invariants=PASS
+  check 2 after 67604665 msgs: live_orders=3565612 invariants=PASS
+  check 3 after 101540229 msgs: live_orders=3655169 invariants=PASS
+  check 4 after 135462183 msgs: live_orders=3703992 invariants=PASS
+  check 5 after 169392112 msgs: live_orders=3741608 invariants=PASS
+  check 6 after 203101149 msgs: live_orders=3768207 invariants=PASS
+  check 7 after 236881384 msgs: live_orders=3773224 invariants=PASS
+  check 8 after 270618385 msgs: live_orders=3785112 invariants=PASS
+  check 9 after 304297803 msgs: live_orders=4079013 invariants=PASS
+  check 10 after 335651463 msgs: live_orders=5037256 invariants=PASS
+  check 11 after 353357889 msgs: live_orders=0 invariants=PASS
+DIGEST messages=353357889 updates=343399559 hash=e5cbe06fba9b03a7 errors=0 live_end=0 peak_live=5104025 crossed=102856 locked=87 mid_day_invariant_checks=11 failed=0 live_orders_at_checks=[0..5037256]
+### 4. parser benchmarks
+commit: 5aeb1b57dfe33d6d02add9af5d8d46c38e29e72e
+dirty: 0 tracked files modified
+source_sha256: 96d3318871a099e877a142a06cf6dc6ad7d21ac62a0b4c95afd49ae8bed71346
+date: 2026-11-30T03:48:14Z
+power: Now drawing from 'AC Power'
+lowpowermode: 0
+compiler: Apple clang version 17.0.0 (clang-1700.3.19.1)
+CMAKE_BUILD_TYPE:STRING=Release
+CMAKE_CXX_FLAGS_RELEASE:STRING=-O3 -DNDEBUG
+//ADVANCED property for variable: CMAKE_CXX_FLAGS_RELEASE
+CMAKE_CXX_FLAGS_RELEASE-ADVANCED:INTERNAL=1
+== framing
+run=0 secs=0.825729 messages=353357889 bytes=11269366583 Mmsg_per_s=427.934 GB_per_s=13.648 check=25485968493
+run=1 secs=0.858949 messages=353357889 bytes=11269366583 Mmsg_per_s=411.384 GB_per_s=13.120 check=25485968493
+run=2 secs=0.817759 messages=353357889 bytes=11269366583 Mmsg_per_s=432.105 GB_per_s=13.781 check=25485968493
+run=3 secs=0.816174 messages=353357889 bytes=11269366583 Mmsg_per_s=432.944 GB_per_s=13.808 check=25485968493
+run=4 secs=0.812140 messages=353357889 bytes=11269366583 Mmsg_per_s=435.095 GB_per_s=13.876 check=25485968493
+run=5 secs=0.823710 messages=353357889 bytes=11269366583 Mmsg_per_s=428.984 GB_per_s=13.681 check=25485968493
+run=6 secs=0.814590 messages=353357889 bytes=11269366583 Mmsg_per_s=433.786 GB_per_s=13.834 check=25485968493
+run=7 secs=0.838678 messages=353357889 bytes=11269366583 Mmsg_per_s=421.327 GB_per_s=13.437 check=25485968493
+run=8 secs=0.826881 messages=353357889 bytes=11269366583 Mmsg_per_s=427.338 GB_per_s=13.629 check=25485968493
+run=9 secs=0.812535 messages=353357889 bytes=11269366583 Mmsg_per_s=434.883 GB_per_s=13.869 check=25485968493
+SUMMARY mode=framing runs=10 messages=353357889 bytes=11269366583 median_secs=0.820734 min_secs=0.812140 max_secs=0.858949 median_Mmsg_per_s=430.539 min_Mmsg_per_s=411.384 max_Mmsg_per_s=435.095 median_GB_per_s=13.731
+== decode
+run=0 secs=2.890106 messages=353357889 bytes=11269366583 Mmsg_per_s=122.265 GB_per_s=3.899 check=11597677243235854169
+run=1 secs=2.894696 messages=353357889 bytes=11269366583 Mmsg_per_s=122.071 GB_per_s=3.893 check=11597677243235854169
+run=2 secs=2.884975 messages=353357889 bytes=11269366583 Mmsg_per_s=122.482 GB_per_s=3.906 check=11597677243235854169
+run=3 secs=2.888248 messages=353357889 bytes=11269366583 Mmsg_per_s=122.343 GB_per_s=3.902 check=11597677243235854169
+run=4 secs=2.895777 messages=353357889 bytes=11269366583 Mmsg_per_s=122.025 GB_per_s=3.892 check=11597677243235854169
+run=5 secs=2.899476 messages=353357889 bytes=11269366583 Mmsg_per_s=121.870 GB_per_s=3.887 check=11597677243235854169
+run=6 secs=3.087154 messages=353357889 bytes=11269366583 Mmsg_per_s=114.461 GB_per_s=3.650 check=11597677243235854169
+run=7 secs=3.199554 messages=353357889 bytes=11269366583 Mmsg_per_s=110.440 GB_per_s=3.522 check=11597677243235854169
+run=8 secs=2.937647 messages=353357889 bytes=11269366583 Mmsg_per_s=120.286 GB_per_s=3.836 check=11597677243235854169
+run=9 secs=2.916985 messages=353357889 bytes=11269366583 Mmsg_per_s=121.138 GB_per_s=3.863 check=11597677243235854169
+SUMMARY mode=decode runs=10 messages=353357889 bytes=11269366583 median_secs=2.897626 min_secs=2.884975 max_secs=3.199554 median_Mmsg_per_s=121.947 min_Mmsg_per_s=110.440 max_Mmsg_per_s=122.482 median_GB_per_s=3.889
+== mmap_decode
+run=0 secs=17.932838 messages=353357889 bytes=11269366583 Mmsg_per_s=19.705 GB_per_s=0.628 check=11597677243235854169
+run=1 secs=17.984172 messages=353357889 bytes=11269366583 Mmsg_per_s=19.648 GB_per_s=0.627 check=11597677243235854169
+run=2 secs=18.796358 messages=353357889 bytes=11269366583 Mmsg_per_s=18.799 GB_per_s=0.600 check=11597677243235854169
+run=3 secs=17.946075 messages=353357889 bytes=11269366583 Mmsg_per_s=19.690 GB_per_s=0.628 check=11597677243235854169
+run=4 secs=17.913525 messages=353357889 bytes=11269366583 Mmsg_per_s=19.726 GB_per_s=0.629 check=11597677243235854169
+run=5 secs=17.778169 messages=353357889 bytes=11269366583 Mmsg_per_s=19.876 GB_per_s=0.634 check=11597677243235854169
+run=6 secs=18.358456 messages=353357889 bytes=11269366583 Mmsg_per_s=19.248 GB_per_s=0.614 check=11597677243235854169
+run=7 secs=17.787201 messages=353357889 bytes=11269366583 Mmsg_per_s=19.866 GB_per_s=0.634 check=11597677243235854169
+run=8 secs=17.429696 messages=353357889 bytes=11269366583 Mmsg_per_s=20.273 GB_per_s=0.647 check=11597677243235854169
+run=9 secs=17.528242 messages=353357889 bytes=11269366583 Mmsg_per_s=20.159 GB_per_s=0.643 check=11597677243235854169
+SUMMARY mode=mmap_decode runs=10 messages=353357889 bytes=11269366583 median_secs=17.923182 min_secs=17.429696 max_secs=18.796358 median_Mmsg_per_s=19.715 min_Mmsg_per_s=18.799 max_Mmsg_per_s=20.273 median_GB_per_s=0.629
+== gz
+run=0 secs=15.329562 messages=353357889 bytes=11269366583 Mmsg_per_s=23.051 GB_per_s=0.735 check=11597677243235854169
+run=1 secs=15.130809 messages=353357889 bytes=11269366583 Mmsg_per_s=23.354 GB_per_s=0.745 check=11597677243235854169
+run=2 secs=15.160309 messages=353357889 bytes=11269366583 Mmsg_per_s=23.308 GB_per_s=0.743 check=11597677243235854169
+run=3 secs=15.074003 messages=353357889 bytes=11269366583 Mmsg_per_s=23.442 GB_per_s=0.748 check=11597677243235854169
+run=4 secs=15.050207 messages=353357889 bytes=11269366583 Mmsg_per_s=23.479 GB_per_s=0.749 check=11597677243235854169
+run=5 secs=15.052160 messages=353357889 bytes=11269366583 Mmsg_per_s=23.476 GB_per_s=0.749 check=11597677243235854169
+run=6 secs=15.054974 messages=353357889 bytes=11269366583 Mmsg_per_s=23.471 GB_per_s=0.749 check=11597677243235854169
+run=7 secs=15.073938 messages=353357889 bytes=11269366583 Mmsg_per_s=23.442 GB_per_s=0.748 check=11597677243235854169
+run=8 secs=15.051228 messages=353357889 bytes=11269366583 Mmsg_per_s=23.477 GB_per_s=0.749 check=11597677243235854169
+run=9 secs=15.057608 messages=353357889 bytes=11269366583 Mmsg_per_s=23.467 GB_per_s=0.748 check=11597677243235854169
+SUMMARY mode=gz runs=10 messages=353357889 bytes=11269366583 median_secs=15.065773 min_secs=15.050207 max_secs=15.329562 median_Mmsg_per_s=23.454 min_Mmsg_per_s=23.051 max_Mmsg_per_s=23.479 median_GB_per_s=0.748
+raw output in /Users/prabhavgoel/Desktop/Quant_Project/results/raw/run-20261129-193553/parser-bench
+### 5. order book benchmarks
+commit: 5aeb1b57dfe33d6d02add9af5d8d46c38e29e72e
+source_sha256: 96d3318871a099e877a142a06cf6dc6ad7d21ac62a0b4c95afd49ae8bed71346
+date: 2026-11-30T03:55:29Z
+power: Now drawing from 'AC Power'
+lowpowermode: 0
+compiler: Apple clang version 17.0.0 (clang-1700.3.19.1)
+flags:  -O3 -DNDEBUG -std=c++20 -mcpu=native
+== throughput std
+run=0 secs=131.354170 messages=353357889 Mmsg_per_s=2.690 ns_per_msg=371.73
+run=1 secs=126.397530 messages=353357889 Mmsg_per_s=2.796 ns_per_msg=357.70
+run=2 secs=128.218927 messages=353357889 Mmsg_per_s=2.756 ns_per_msg=362.86
+run=3 secs=126.028795 messages=353357889 Mmsg_per_s=2.804 ns_per_msg=356.66
+run=4 secs=129.003349 messages=353357889 Mmsg_per_s=2.739 ns_per_msg=365.08
+SUMMARY mode=throughput runs=5 messages=353357889 median_secs=128.218927 min_secs=126.028795 max_secs=131.354170 median_Mmsg_per_s=2.756 min_Mmsg_per_s=2.690 max_Mmsg_per_s=2.804 median_ns_per_msg=362.86
+== throughput pool
+run=0 secs=104.811270 messages=353357889 Mmsg_per_s=3.371 ns_per_msg=296.62
+run=1 secs=105.132659 messages=353357889 Mmsg_per_s=3.361 ns_per_msg=297.52
+run=2 secs=105.697708 messages=353357889 Mmsg_per_s=3.343 ns_per_msg=299.12
+run=3 secs=103.332891 messages=353357889 Mmsg_per_s=3.420 ns_per_msg=292.43
+run=4 secs=103.417889 messages=353357889 Mmsg_per_s=3.417 ns_per_msg=292.67
+SUMMARY mode=throughput runs=5 messages=353357889 median_secs=104.811270 min_secs=103.332891 max_secs=105.697708 median_Mmsg_per_s=3.371 min_Mmsg_per_s=3.343 max_Mmsg_per_s=3.420 median_ns_per_msg=296.62
+== throughput open
+run=0 secs=59.074018 messages=353357889 Mmsg_per_s=5.982 ns_per_msg=167.18
+run=1 secs=62.860450 messages=353357889 Mmsg_per_s=5.621 ns_per_msg=177.89
+run=2 secs=62.943882 messages=353357889 Mmsg_per_s=5.614 ns_per_msg=178.13
+run=3 secs=63.424239 messages=353357889 Mmsg_per_s=5.571 ns_per_msg=179.49
+run=4 secs=59.821346 messages=353357889 Mmsg_per_s=5.907 ns_per_msg=169.29
+SUMMARY mode=throughput runs=5 messages=353357889 median_secs=62.860450 min_secs=59.074018 max_secs=63.424239 median_Mmsg_per_s=5.621 min_Mmsg_per_s=5.571 max_Mmsg_per_s=5.982 median_ns_per_msg=177.89
+== throughput vec
+run=0 secs=49.154712 messages=353357889 Mmsg_per_s=7.189 ns_per_msg=139.11
+run=1 secs=49.108357 messages=353357889 Mmsg_per_s=7.195 ns_per_msg=138.98
+run=2 secs=48.684492 messages=353357889 Mmsg_per_s=7.258 ns_per_msg=137.78
+run=3 secs=48.364593 messages=353357889 Mmsg_per_s=7.306 ns_per_msg=136.87
+run=4 secs=48.623127 messages=353357889 Mmsg_per_s=7.267 ns_per_msg=137.60
+SUMMARY mode=throughput runs=5 messages=353357889 median_secs=48.684492 min_secs=48.364593 max_secs=49.154712 median_Mmsg_per_s=7.258 min_Mmsg_per_s=7.189 max_Mmsg_per_s=7.306 median_ns_per_msg=137.78
+== latency std
+timer: tick=41.667 ns overhead p50=0 p99=1 ticks
+run=0 LATENCY (ns; tick resolution 41.67 ns; includes timer overhead)
+  ALL  n=353357889   p50=291.7   p90=708.3   p99=1375.0  p99.9=1833.3   max=344557750.0
+  A    n=127749680   p50=208.3   p90=458.3   p99=875.0   p99.9=1208.3   max=344557750.0
+  F    n=2419199     p50=250.0   p90=541.7   p99=916.7   p99.9=1375.0   max=59995291.7
+  E    n=8342301     p50=291.7   p90=708.3   p99=1375.0  p99.9=1750.0   max=1070625.0
+  X    n=4906236     p50=125.0   p90=458.3   p99=1125.0  p99.9=1500.0   max=292916.7
+  C    n=274414      p50=125.0   p90=416.7   p99=1000.0  p99.9=1583.3   max=13750.0
+  D    n=123270024   p50=291.7   p90=750.0   p99=1333.3  p99.9=1791.7   max=11786333.3
+  U    n=76437705    p50=458.3   p90=1000.0  p99=1583.3  p99.9=2041.7   max=3097666.7
+  P    n=3708601     p50=0.0     p90=41.7    p99=41.7    p99.9=83.3     max=16458.3
+  Q    n=24183       p50=0.0     p90=41.7    p99=41.7    p99.9=41.7     max=83.3
+== latency pool
+timer: tick=41.667 ns overhead p50=0 p99=1 ticks
+run=0 LATENCY (ns; tick resolution 41.67 ns; includes timer overhead)
+  ALL  n=353357889   p50=208.3   p90=625.0   p99=1291.7  p99.9=1750.0   max=333728208.3
+  A    n=127749680   p50=125.0   p90=416.7   p99=708.3   p99.9=1041.7   max=333728208.3
+  F    n=2419199     p50=166.7   p90=458.3   p99=791.7   p99.9=1250.0   max=45583583.3
+  E    n=8342301     p50=250.0   p90=625.0   p99=1291.7  p99.9=1666.7   max=510958.3
+  X    n=4906236     p50=83.3    p90=458.3   p99=1125.0  p99.9=1458.3   max=183625.0
+  C    n=274414      p50=83.3    p90=375.0   p99=916.7   p99.9=1500.0   max=10791.7
+  D    n=123270024   p50=208.3   p90=666.7   p99=1291.7  p99.9=1708.3   max=6836708.3
+  U    n=76437705    p50=375.0   p90=916.7   p99=1541.7  p99.9=1958.3   max=525833.3
+  P    n=3708601     p50=0.0     p90=41.7    p99=41.7    p99.9=41.7     max=11416.7
+  Q    n=24183       p50=0.0     p90=41.7    p99=41.7    p99.9=41.7     max=125.0
+== latency open
+timer: tick=41.667 ns overhead p50=0 p99=1 ticks
+run=0 LATENCY (ns; tick resolution 41.67 ns; includes timer overhead)
+  ALL  n=353357889   p50=125.0   p90=333.3   p99=875.0   p99.9=1208.3   max=63438583.3
+  A    n=127749680   p50=83.3    p90=166.7   p99=541.7   p99.9=875.0    max=63438583.3
+  F    n=2419199     p50=125.0   p90=333.3   p99=666.7   p99.9=1125.0   max=42541.7
+  E    n=8342301     p50=125.0   p90=333.3   p99=875.0   p99.9=1166.7   max=337833.3
+  X    n=4906236     p50=83.3    p90=250.0   p99=750.0   p99.9=1083.3   max=86916.7
+  C    n=274414      p50=41.7    p90=166.7   p99=541.7   p99.9=1000.0   max=12750.0
+  D    n=123270024   p50=125.0   p90=375.0   p99=833.3   p99.9=1208.3   max=3071750.0
+  U    n=76437705    p50=250.0   p90=541.7   p99=1041.7  p99.9=1375.0   max=5832916.7
+  P    n=3708601     p50=0.0     p90=41.7    p99=41.7    p99.9=41.7     max=9583.3
+  Q    n=24183       p50=0.0     p90=41.7    p99=41.7    p99.9=41.7     max=2916.7
+== latency vec
+timer: tick=41.667 ns overhead p50=0 p99=1 ticks
+run=0 LATENCY (ns; tick resolution 41.67 ns; includes timer overhead)
+  ALL  n=353357889   p50=83.3    p90=291.7   p99=875.0   p99.9=1833.3   max=67312958.3
+  A    n=127749680   p50=83.3    p90=166.7   p99=416.7   p99.9=1416.7   max=67312958.3
+  F    n=2419199     p50=83.3    p90=208.3   p99=750.0   p99.9=1791.7   max=117250.0
+  E    n=8342301     p50=41.7    p90=208.3   p99=333.3   p99.9=500.0    max=51208.3
+  X    n=4906236     p50=41.7    p90=166.7   p99=375.0   p99.9=500.0    max=2707333.3
+  C    n=274414      p50=41.7    p90=125.0   p99=291.7   p99.9=458.3    max=3583.3
+  D    n=123270024   p50=41.7    p90=250.0   p99=500.0   p99.9=1458.3   max=1871083.3
+  U    n=76437705    p50=250.0   p90=500.0   p99=1416.7  p99.9=2291.7   max=844083.3
+  P    n=3708601     p50=0.0     p90=41.7    p99=41.7    p99.9=41.7     max=8208.3
+  Q    n=24183       p50=0.0     p90=41.7    p99=41.7    p99.9=41.7     max=125.0
+raw output in /Users/prabhavgoel/Desktop/Quant_Project/results/raw/run-20261129-193553/book-bench
+### done: /Users/prabhavgoel/Desktop/Quant_Project/results/raw/run-20261129-193553

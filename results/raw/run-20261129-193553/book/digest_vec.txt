@@ -1,0 +1,12 @@
+  check 1 after 33382416 msgs: live_orders=3567055 invariants=PASS
+  check 2 after 67604665 msgs: live_orders=3565612 invariants=PASS
+  check 3 after 101540229 msgs: live_orders=3655169 invariants=PASS
+  check 4 after 135462183 msgs: live_orders=3703992 invariants=PASS
+  check 5 after 169392112 msgs: live_orders=3741608 invariants=PASS
+  check 6 after 203101149 msgs: live_orders=3768207 invariants=PASS
+  check 7 after 236881384 msgs: live_orders=3773224 invariants=PASS
+  check 8 after 270618385 msgs: live_orders=3785112 invariants=PASS
+  check 9 after 304297803 msgs: live_orders=4079013 invariants=PASS
+  check 10 after 335651463 msgs: live_orders=5037256 invariants=PASS
+  check 11 after 353357889 msgs: live_orders=0 invariants=PASS
+DIGEST messages=353357889 updates=343399559 hash=e5cbe06fba9b03a7 errors=0 live_end=0 peak_live=5104025 crossed=102856 locked=87 mid_day_invariant_checks=11 failed=0 live_orders_at_checks=[0..5037256]

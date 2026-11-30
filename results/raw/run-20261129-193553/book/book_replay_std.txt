@@ -1,0 +1,54 @@
+file: data/raw/S112825-v50.txt.gz
+parse status: 0 (0=ok)
+messages: 353357889
+wall time: 145.362 s (single run, includes I/O; not a benchmark)
+adds=130168879 executes=8342301 executes_with_price=274414 cancels=4906236 deletes=123270024 replaces=76437705
+hidden_trades=3708601 cross_trades=24183 broken_trades=0 executed_shares=825737294
+live_orders_end=0 peak_live_orders=5104025
+crossed_after_update=102856 locked_after_update=87
+ERRORS: unknown_ref=0 duplicate_ref=0 over_execute=0 over_cancel=0 bad_side=0 locate_mismatch=0 total=0
+crossed updates by 30-min bucket (ET):
+  04:30  2
+  05:30  1
+  06:00  4
+  06:30  2
+  07:00  534
+  07:30  21
+  08:00  40
+  08:30  37
+  09:00  26
+  09:30  30920
+  10:00  32277
+  10:30  16291
+  11:00  5831
+  11:30  5525
+  12:00  4746
+  12:30  5644
+  13:00  844
+  13:30  13
+  14:00  13
+  14:30  7
+  15:00  6
+  15:30  7
+  16:00  33
+  16:30  32
+crossed updates by symbol trading state at the time:
+  state 'H': 3423
+  state 'P': 99222
+  state 'Q': 12
+  state 'T': 199
+crossed while 'T' within 10 ms of a resume to 'T': 199
+crossed while 'T' otherwise (first 0 shown; time, symbol, ms since resume or 'never'):
+symbols with crossed updates: 31; top 10:
+  SMX      83820
+  KTTA     8926
+  NXTT     3698
+  ADTX     2465
+  OST      601
+  SDM      585
+  PTNM     563
+  QMMM     379
+  MCTA     331
+  ANPA     316
+peak_rss_MB=691.8
+end_of_day_invariants=PASS (0.0 s, 0 live orders checked)

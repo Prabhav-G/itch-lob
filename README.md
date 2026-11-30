@@ -1,36 +1,59 @@
-# itch-lob: Nasdaq ITCH 5.0 parser (order book in progress)
+# itch-lob: Nasdaq ITCH 5.0 parser and order book
 
-A C++20 parser for Nasdaq TotalView-ITCH 5.0, the binary message-by-message market data feed. It's checked against an independently written Python decoder on a full trading day of real Nasdaq data, and benchmarked on stated hardware.
+A C++20 parser for Nasdaq TotalView-ITCH 5.0 (the binary message-by-message market data feed) and an order-level limit order book rebuilt from it for every symbol. Both are verified on a full trading day of real Nasdaq data and benchmarked on stated hardware.
 
-This is stage 1 of a larger project: order-level book reconstruction, a price-time matching engine with a queue-position fill model, and order-flow-imbalance research. See [PLAN.md](PLAN.md).
+Done so far: the parser (checked against an independently written Python decoder) and order book reconstruction, with four data-structure designs compared head to head. Still to come: an independent Python reference book (M3), a price-time matching engine with a queue-position fill model (M4), and order-flow-imbalance research (M5). See [PLAN.md](PLAN.md).
 
 ## Results (dev day: Nasdaq ITCH file `S112825-v50`, Fri 2025-11-28, half trading day)
 
 <!-- RESULTS:BEGIN -->
-Every number below links to a row in [RESULTS_LOG.md](RESULTS_LOG.md). Hardware is an Apple M3 MacBook Air (fanless), 24 GB RAM, Apple clang 17 `-O3 -mcpu=native`, **running on battery** ([docs/HARDWARE.md](docs/HARDWARE.md)).
+Every number below cites a row in [RESULTS_LOG.md](RESULTS_LOG.md). All of them were produced by `scripts/reproduce_all.sh` from a clean build of commit `5aeb1b5`, on AC power. Hardware: Apple M3 MacBook Air (fanless), 24 GB RAM, Apple clang 17 `-O3 -mcpu=native` ([docs/HARDWARE.md](docs/HARDWARE.md)).
 
-**Verification:**
+### Parser
 
 | Check | Result | Log |
 |---|---|---|
-| Messages decoded | **353,357,889** (11.27 GB uncompressed, 17 message types, 12,077 stocks) | R-001 |
-| C++ vs independent Python decoder (per-type + per-stock field checksum) | **exact match** | R-002 |
-| C++ mmap vs C++ `.gz` streaming | **exact match** | R-003 |
+| Messages decoded | **353,357,889** (11.27 GB uncompressed, 17 message types, 12,077 stocks) | R-001, R-017 |
+| C++ vs independent Python decoder (per-type + per-stock field checksum) | **exact match** (reproduced byte for byte on rerun) | R-002, R-017 |
+| C++ mmap vs C++ `.gz` streaming | **exact match** | R-003, R-017 |
 | Framing/spec errors | 0 unknown types, 0 bad lengths, 0 trailing bytes | R-004 |
 | Sanity checks | 0 timestamp reversals, 0 out-of-range timestamps, sides or prices | R-005 |
 
-**Throughput, full day.** 10 runs each; the table shows the median, with the range in brackets.
+Throughput, full day. 10 runs each; the table shows the median, with the range in brackets.
 
 | Mode | M msg/s | GB/s | What it measures | Log |
 |---|---|---|---|---|
-| `framing` | **428.5** [400.1–450.0] | 13.67 | length walk + type count, data in RAM | R-008 |
-| `decode` | **120.4** [113.2–121.9] | 3.84 | every field decoded into typed structs + digest, data in RAM (≈8.3 ns/msg amortized) | R-009 |
-| `gz` | 22.7 [21.5–23.2] | 0.73 | end-to-end from the 4.7 GB `.gz`, limited by single-threaded zlib inflate | R-011 |
-| `mmap_decode` | 20.1 [18.3–21.1] | 0.64 | end-to-end from an mmap of the 11.3 GB raw file, limited by paging (the file doesn't stay resident in 24 GB RAM) | R-010 |
+| `framing` | **430.5** [411.4–435.1] | 13.73 | length walk + type count, data in RAM | R-020 |
+| `decode` | **121.9** [110.4–122.5] | 3.89 | every field decoded into typed structs + digest, data in RAM (8.2 ns/msg amortized) | R-021 |
+| `gz` | 23.5 [23.1–23.5] | 0.75 | end-to-end from the 4.7 GB `.gz`, limited by single-threaded zlib inflate | R-023 |
+| `mmap_decode` | 19.7 [18.8–20.3] | 0.63 | end-to-end from an mmap of the 11.3 GB raw file, limited by paging | R-022 |
+
+In memory, full decoding is 5.2× faster than the fastest way of getting the bytes off disk (`.gz`). For whole-day replay on this machine, the bottleneck is decompression and I/O, not the parser.
+
+### Order book (full day, all symbols)
+
+| Check | Result | Log |
+|---|---|---|
+| Book anomalies (unknown/duplicate order ref, over-execute/cancel, bad side, locate mismatch) | **0** across 343,399,559 book-changing messages | R-018 |
+| Orders left at end of day | 0 (peak 5,104,025 live) | R-018 |
+| Four implementations agree on top of book after **every** message | identical hash | R-019 |
+| Full invariant check mid-day (3.6M–5.0M live orders) | 10 of 10 PASS | R-019 |
+| Crossed books | all 102,856 crossed updates came while a symbol was halted, paused or quote-only, or within 10 ms of resuming | R-018 |
+
+**Data-structure ablation** (parse + book update, data in RAM; throughput is the median of 5 runs; latency comes from one full-day run, with each of 353M messages timed individually):
+
+| Implementation | ns/msg | Speedup | p50 | p99 | p99.9 | Log |
+|---|---|---|---|---|---|---|
+| `std`: `unordered_map` + `std::map` + `std::list` | 362.9 | 1.00× | 292 ns | 1,375 ns | 1,833 ns | R-024, R-025 |
+| `pool`: pooled intrusive orders | 296.6 | 1.22× | 208 ns | 1,292 ns | 1,750 ns | R-024, R-025 |
+| `open`: + open-addressing order index | 177.9 | 2.04× | 125 ns | 875 ns | **1,208 ns** | R-024, R-025 |
+| `vec`: + sorted-vector price levels | **137.8** | **2.63×** | **83 ns** | 875 ns | 1,833 ns | R-024, R-025 |
 
 **Takeaways:**
-- In memory, full decoding (120.4M msg/s) is about 5.3× faster than the fastest way of getting the bytes off disk, which is streaming from `.gz` (22.7M msg/s). So for whole-day replay on this machine, the bottleneck is decompression and I/O, not the parser.
-- R-007 records a first benchmark harness that was invalid: it accidentally measured paging. I found it, explained it and kept it in the log rather than deleting it.
+- **No single winner.** `vec` has the best throughput and median, but `open` has the best p99.9. Inserting into a sorted vector shifts elements when a book is deep, which shows up in the tail of adds and replaces (R-025).
+- The worst single messages (63–345 ms, all adds) are consistent with a one-time hash index resize while millions of orders are live. In isolation, that resize takes 34–49 ms (R-026). Pre-sizing the index is the obvious fix and hasn't been done yet.
+- Latency resolution is one timer tick, 41.67 ns, so medians are quantized to that step.
+- The log keeps two invalid measurements, each with an explanation, rather than deleting them: R-007 (the first parser harness measured disk paging) and R-016 (a broken timer).
 <!-- RESULTS:END -->
 
 ## Design
@@ -44,6 +67,7 @@ Every number below links to a row in [RESULTS_LOG.md](RESULTS_LOG.md). Hardware 
   - Handlers derive from `NullHandler` and override only the message types they need.
 - **Streaming `.gz` input** ([input.hpp](cpp/include/lob/io/input.hpp)). zlib decompresses into a chunk buffer, and a message split across chunk boundaries is carried over to the next chunk. Unit tests check every chunk size from 1 to 64 bytes.
 - **All 23 ITCH 5.0 message types**, including the 2023 `O` (Direct Listing with Capital Raise) message.
+- **Order book** ([order_book.hpp](cpp/include/lob/book/order_book.hpp), [fast_book.hpp](cpp/include/lob/book/fast_book.hpp)). The book is policy-based: the order index and price-level structures are template parameters, so all four designs share one implementation of the ITCH semantics. [docs/DESIGN.md](docs/DESIGN.md) covers the semantics, the crossed-book analysis and the reasoning behind each design.
 
 ## Verification
 
@@ -64,7 +88,8 @@ cmake --preset asan && cmake --build --preset asan -j && ctest --preset asan
 
 scripts/download_itch.sh S112825-v50.txt.gz        # ~4.7 GB, from emi.nasdaq.com
 scripts/verify_day.sh data/raw/S112825-v50.txt.gz  # C++ vs Python full-day cross-check
-scripts/run_bench.sh  data/raw/S112825-v50.txt.gz  # benchmarks, raw output in results/raw/
+scripts/run_bench.sh  data/raw/S112825-v50.txt.gz  # parser benchmarks, raw output in results/raw/
+scripts/reproduce_all.sh data/raw/S112825-v50.txt.gz # every result in this README, from a clean build (55 min on HW-1)
 ```
 
 **Freeing disk space.** All bulky market data lives in `data/raw/` and `data/derived/`, and both are gitignored. One script deletes it:
@@ -91,8 +116,8 @@ For `framing` and `decode`, the file is read into RAM in 1 GiB chunks, and that 
 
 ## Limitations
 
-- This stage is only a parser. Order book reconstruction is the next milestone.
-- Throughput comes from a single fanless laptop (MacBook Air M3) running on battery, with no core pinning, which macOS doesn't support. Numbers on other machines will differ.
-- The throughput figures are amortized over the day, not per-message latency. Per-message latency percentiles (p50/p99) come in the order book milestone, where operations are heavier.
+- Book correctness is so far checked C++ against C++ (four implementations plus a brute-force model in tests). An independently written Python reference book is the next milestone (M3).
+- All numbers come from a single fanless laptop (MacBook Air M3), with no core pinning, which macOS doesn't support. Numbers on other machines will differ.
+- Latency percentiles come from a single full-day run per implementation, include ITCH decode and timer overhead, and are quantized to 41.67 ns.
 - Both decoders come from the same reading of the spec, so a misreading the two share would not be caught (see docs/VERIFICATION.md).
 - The dev day is a half trading day (the day after Thanksgiving). Its compressed file (4.7 GB) is smaller than those of the full December 2025 days (7.9–12.8 GB), so a full session very likely has more messages. That hasn't been measured yet.

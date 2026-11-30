@@ -1,0 +1,2 @@
+OpenIndex: slowest single insert 38.5 ms at key #4194305 (resize threshold 2^22/2=2097152, 2^23/2=4194304)
+std::unordered_map: slowest single insert 34.2 ms at key #4194305 (bucket_count now 8388608)
