@@ -67,3 +67,28 @@ Throughput isn't the whole picture, though (R-025). `vec` has the best median (8
 The worst single messages, 63–345 ms, all on adds (R-026), line up with the hash index resizing while millions of orders are live. Timed alone, the resize-triggering insert takes 34–49 ms. The roughly 340 ms maxima for `std` and `pool` are larger than that and aren't fully explained. Pre-sizing the index from a prior day's peak would remove the resize from the hot path.
 
 The **independent** reference check is still to come in M3. A separately written Python book will be compared after every message, so this isn't only C++ checking C++.
+
+## 3. Matching engine (M4a)
+
+`cpp/include/lob/match/engine.hpp` is a single-symbol, price-time priority matching engine.
+
+| Rule | Behavior |
+|---|---|
+| Priority | better price first; at equal price, earlier arrival |
+| Trade price | the **resting** order's price |
+| Limit | trades while marketable; the remainder rests |
+| IOC | limit price; the remainder is cancelled and never rests |
+| Market | no price limit; the remainder is cancelled |
+| Self-match prevention | if the best contra order has the same non-zero owner, the **incoming** order's remainder is cancelled ("cancel newest") |
+| Replace | same price with size ≤ remaining keeps time priority. Any price change or size increase re-enters the order at the back of the queue as a new limit order with the same id, and it may trade immediately. |
+| Rejects | duplicate id (one currently resting), zero quantity, zero price on a limit or IOC order, unknown id on cancel or replace |
+
+Every outcome is reported through a sink callback: Ack, Reject, Fill (one per side of each trade), Cancelled and Replaced.
+
+**Data structures** are the ones M2 measured: pooled orders with intrusive FIFO links, an open-addressing id index, and sorted-vector price levels with the best price at the back. The sorted-vector levels had the best throughput in M2, and the engine's working set (a few thousand resting orders) is far below the deep-book case where M2 found the tail-latency cost.
+
+**Correctness:**
+- **Property test:** random streams must produce a report sequence identical to a naive matcher, which scans every resting order to find the best one and shares no data structures with the engine. Invariants are checked after every operation, including that the resting book is never crossed.
+- **Mutation check:** two seeded bugs, trading at the incoming price and removing self-match prevention, both fail the tests (R-034).
+
+**Benchmark flow:** the synthetic flow is generated while a live engine runs alongside, so every cancel and replace targets an order that's actually resting. An earlier version tracked live orders only approximately: 23% of its operations were cheap unknown-id rejects, and stale orders piled up in the book. Both effects distorted the timing, so that version wasn't used for any logged number.

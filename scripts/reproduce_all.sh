@@ -38,4 +38,8 @@ OUT_DIR="$RUN/parser-bench" scripts/run_bench.sh "$GZ" 10
 
 echo "### 5. order book benchmarks"
 OUT_DIR="$RUN/book-bench" scripts/run_book_bench.sh "$RAW" 5
+echo "### 6. matching engine benchmarks"
+mkdir -p "$RUN/match-bench"
+build/release/match_bench throughput 10000000 10 1 | tee "$RUN/match-bench/throughput.txt"
+build/release/match_bench latency 10000000 1 1 | tee "$RUN/match-bench/latency.txt"
 echo "### done: $RUN"

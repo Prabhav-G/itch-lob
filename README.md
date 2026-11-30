@@ -51,6 +51,14 @@ In memory, full decoding is 5.2× faster than the fastest way of getting the byt
 | `open`: + open-addressing order index | 177.9 | 2.04× | 125 ns | 875 ns | **1,208 ns** | R-024, R-025 |
 | `vec`: + sorted-vector price levels | **137.8** | **2.63×** | **83 ns** | 875 ns | 1,833 ns | R-024, R-025 |
 
+### Matching engine (M4a, synthetic order flow)
+
+| Check | Result | Log |
+|---|---|---|
+| Matches a naive O(n) reference matcher on 160K random operations (identical reports) | **exact match**; 2 seeded bugs caught | R-034 |
+| Throughput, 10M ops (55% passive, 15% marketable, 25% cancel, 5% replace) | **40.9 ns/op (24.5M ops/s)**, median of 10 runs, on battery | R-035 |
+| Per-operation latency | p99 **167 ns**, p99.9 708 ns (p50 is at the 41.7 ns timer resolution) | R-036 |
+
 **Takeaways:**
 - **No single winner.** `vec` has the best throughput and median, but `open` has the best p99.9. Inserting into a sorted vector shifts elements when a book is deep, which shows up in the tail of adds and replaces (R-025).
 - The worst single messages (63–345 ms, all adds) are consistent with a one-time hash index resize while millions of orders are live. In isolation, that resize takes 34–49 ms (R-026). Pre-sizing the index is the obvious fix and hasn't been done yet.

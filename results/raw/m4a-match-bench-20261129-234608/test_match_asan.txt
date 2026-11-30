@@ -1,0 +1,25 @@
+Running main() from /Users/prabhavgoel/Desktop/Quant_Project/build/asan/_deps/googletest-src/googletest/src/gtest_main.cc
+[==========] Running 8 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 8 tests from Match
+[ RUN      ] Match.RestsWhenNotMarketable
+[       OK ] Match.RestsWhenNotMarketable (0 ms)
+[ RUN      ] Match.TradesAtRestingPriceInPriceTimeOrder
+[       OK ] Match.TradesAtRestingPriceInPriceTimeOrder (0 ms)
+[ RUN      ] Match.LimitRemainderRestsIocAndMarketDoNot
+[       OK ] Match.LimitRemainderRestsIocAndMarketDoNot (0 ms)
+[ RUN      ] Match.MarketOrderIgnoresPrice
+[       OK ] Match.MarketOrderIgnoresPrice (0 ms)
+[ RUN      ] Match.SelfMatchCancelsIncomingRemainder
+[       OK ] Match.SelfMatchCancelsIncomingRemainder (0 ms)
+[ RUN      ] Match.ReplaceSizeDownKeepsPriorityOtherwiseLoses
+[       OK ] Match.ReplaceSizeDownKeepsPriorityOtherwiseLoses (0 ms)
+[ RUN      ] Match.Rejects
+[       OK ] Match.Rejects (0 ms)
+[ RUN      ] Match.RandomStreamsMatchNaiveReference
+[       OK ] Match.RandomStreamsMatchNaiveReference (191 ms)
+[----------] 8 tests from Match (197 ms total)
+
+[----------] Global test environment tear-down
+[==========] 8 tests from 1 test suite ran. (197 ms total)
+[  PASSED  ] 8 tests.
