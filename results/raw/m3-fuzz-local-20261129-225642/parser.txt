@@ -1,0 +1,4 @@
+ran 100000 random inputs (seed 2, max_len 4096): no failures
+real 195.23
+user 149.95
+sys 44.60

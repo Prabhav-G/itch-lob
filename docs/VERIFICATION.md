@@ -44,3 +44,35 @@ Nothing is skipped silently, so a clean run means every byte of the file was fra
 ## Limits (what this does *not* prove)
 - Both implementations come from the same reading of the spec, so a field the spec defines ambiguously could be misread the same way in both. Mitigations: every length on a real day matched the spec table; timestamps are checked to stay under 24h and never decrease; field values get sanity checks (see the results log).
 - The digest is a checksum, not a full field-by-field comparison. Different decodings could in principle produce colliding sums. That's unlikely, but not impossible.
+
+# Verification method (order book, M3)
+
+## Independent reference
+[`python/lobref/ref_book.py`](../python/lobref/ref_book.py) is an order book written from the ITCH spec, separately from the C++ books. It uses plain dicts and a sorted price list per side, and shares no code or data structures with the C++. It's parallelized by stock locate: every ITCH message carries its symbol's locate, so each worker owns a disjoint set of symbols, still processes every message for them, and replays the whole file.
+
+## Per-symbol top-5 hash chain
+Both sides compute, for every symbol L, a hash chain that's updated after every book-changing message (A, F, E, C, X, D, U) whose header locate is L:
+
+```
+h = FNV-1a offset basis
+after each such message:
+    words = [L] + bids then asks: best 5 levels as (price, shares, order count), best first, padded with (0, 0, 0)
+    for w in words: h = (h XOR w) * 0x100000001b3   (mod 2^64)
+```
+
+Per symbol, both sides also keep the number of updates and the executed shares (E and C, after clamping). The global outputs are message count, update count, live orders at end of day, and the five anomaly counters.
+
+A difference at **any** message in **any** of the top 5 levels of either side changes that symbol's final hash, and the differing symbol identifies where to look. C++ produces the chain with `book_topn` (for the `std` and `vec` books), and [`scripts/verify_book.sh`](../scripts/verify_book.sh) runs both sides and compares them.
+
+## Showing the check can fail
+`test_differential_detects_a_divergence` breaks one rule in the Python book: fully executed orders never leave the book. It confirms that the chains then differ from the C++ chains.
+
+## Fuzzing
+- `cpp/fuzz/fuzz_parser.cpp` feeds arbitrary bytes to the parser. Parsing in one piece and streaming in chunks of 1–64 bytes must agree on the message count and digest.
+- `cpp/fuzz/fuzz_book.cpp` turns arbitrary bytes into order operations over a small reference, price and symbol space, so references collide and anomalies are frequent. It runs them through all four C++ books, which must agree on hashes, anomaly counters and executed shares, and pass the full invariant check.
+- Both run under ASan and UBSan. Linux CI runs coverage-guided libFuzzer. On macOS, `*_random` drivers feed random inputs instead, because Apple clang doesn't ship libFuzzer.
+
+## Limits
+- The chain covers the top 5 levels. Deeper levels are checked only by the C++ invariant checks and the C++ cross-implementation tests.
+- Order queue *sequence* within a level isn't part of the chain. Only aggregate shares and order count are. FIFO order is covered by the C++ unit and property tests.
+- Fuzzing in CI is time-boxed (120 s per target per run), so it's a smoke test, not exhaustive.

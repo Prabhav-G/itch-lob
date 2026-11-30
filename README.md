@@ -2,7 +2,7 @@
 
 A C++20 parser for Nasdaq TotalView-ITCH 5.0 (the binary message-by-message market data feed) and an order-level limit order book rebuilt from it for every symbol. Both are verified on a full trading day of real Nasdaq data and benchmarked on stated hardware.
 
-Done so far: the parser (checked against an independently written Python decoder) and order book reconstruction, with four data-structure designs compared head to head. Still to come: an independent Python reference book (M3), a price-time matching engine with a queue-position fill model (M4), and order-flow-imbalance research (M5). See [PLAN.md](PLAN.md).
+Done so far: the parser and the order book, each checked against an independently written Python implementation on a full trading day, with four book designs compared head to head and fuzzing under sanitizers. Still to come: a matching engine, an execution simulator and execution algorithms with transaction cost analysis (M4), and order-flow-imbalance research (M5). See [PLAN.md](PLAN.md).
 
 ## Results (dev day: Nasdaq ITCH file `S112825-v50`, Fri 2025-11-28, half trading day)
 
@@ -37,6 +37,8 @@ In memory, full decoding is 5.2× faster than the fastest way of getting the byt
 | Book anomalies (unknown/duplicate order ref, over-execute/cancel, bad side, locate mismatch) | **0** across 343,399,559 book-changing messages | R-018 |
 | Orders left at end of day | 0 (peak 5,104,025 live) | R-018 |
 | Four implementations agree on top of book after every **book-changing** message (343,399,559 of 353,357,889) | identical hash | R-019 |
+| **Independent Python reference book** agrees with the C++ books on the top 5 levels per side, after every book-changing message, for all 12,056 symbols | **exact match** | R-030 |
+| Fuzzing (ASan + UBSan): parser, and all four books on arbitrary order streams | 0 failures in 100K + 30K random inputs; coverage-guided libFuzzer in CI | R-031 |
 | Full invariant check mid-day (3.6M–5.0M live orders), including price-level ordering | 10 of 10 PASS | R-019, R-029 |
 | Crossed books | all 102,856 crossed updates came while a symbol was halted, paused or quote-only, or within 10 ms of resuming from a volatility pause | R-018, R-028 |
 
@@ -116,7 +118,7 @@ For `framing` and `decode`, the file is read into RAM in 1 GiB chunks, and that 
 
 ## Limitations
 
-- Book correctness is so far checked C++ against C++ (four implementations plus a brute-force model in tests). An independently written Python reference book is the next milestone (M3).
+- The Python reference comparison covers the top 5 price levels per side (price, shares, order count). Deeper levels and the order of orders within a level are checked C++ against C++ (invariants, property tests, fuzzing).
 - All numbers come from a single fanless laptop (MacBook Air M3), with no core pinning, which macOS doesn't support. Numbers on other machines will differ.
 - Latency percentiles come from a single full-day run per implementation, include ITCH decode and timer overhead, and are quantized to 41.67 ns.
 - Both decoders come from the same reading of the spec, so a misreading the two share would not be caught (see docs/VERIFICATION.md).
