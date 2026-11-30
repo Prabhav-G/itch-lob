@@ -82,8 +82,8 @@ In memory, full decoding is 5.2× faster than the fastest way of getting the byt
 
 | Check | Result | Log |
 |---|---|---|
-| Property test (216 random runs: 3 algorithms × 3 fill models × 2 latencies): a parent is never over-committed, children stay in its window and on its side, the log attributes every fill | **0 violations**; 8 planted bugs each caught | R-050 |
-| TWAP / POV / passive-then-aggressive, 18 full-day runs (all fill models, 0 and 1 ms) | all 100 parents completed by the deadline in every run; 0 risk rejects; book hash unchanged; reruns byte-identical | R-051 |
+| Property test (216 random runs: 3 algorithms × 3 fill models × 2 latencies): a parent is never over-committed, children stay in its window and on its side, the log attributes every fill | **0 violations**; 10 planted bugs each caught | R-050, R-052 |
+| TWAP / POV / passive-then-aggressive, 18 full-day runs (all fill models, 0 and 1 ms) | all 100 parents completed by the deadline in every run; 0 risk rejects; book hash unchanged; reruns byte-identical; an independent Python check of the audit logs agrees on every parent | R-051, R-052 |
 | Passive share of filled shares, passive-then-aggressive (trade-through / queue / touch model) | **98.9% / 99.8% / 99.9%** | R-051 |
 | Cost vs arrival mid, share-weighted, queue model, 0 latency (TWAP / POV / PA; positive = paid more than the benchmark) | **2.44 / 1.64 / 1.72 bps**; vs interval VWAP +0.39 / −0.40 / −0.31 bps. One day, no confidence intervals yet (M4e) | R-051 |
 

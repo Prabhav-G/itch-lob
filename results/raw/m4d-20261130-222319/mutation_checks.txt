@@ -1,0 +1,10 @@
+free qty ignores outstanding: Algo.PropertyNeverOvercommittedAndLogAttributesEveryFill
+far touch ignores our consumption: Twap.ShortfallCarriesOverAndSkipsSharesAlreadyTaken
+PA crosses without cancelling passive: PassiveAggressive.AdverseDriftCrossesTheDeficit, PassiveAggressive.InFlightCrossesCountTowardTheSchedule, PassiveAggressive.UrgencyOneCrossesTheScheduleDeficit
+PA ignores in-flight crosses: PassiveAggressive.InFlightCrossesCountTowardTheSchedule
+duplicate parent ids accepted: Algo.RejectsDuplicateOrZeroParentIds
+no window snapshot after early completion: Algo.PropertyNeverOvercommittedAndLogAttributesEveryFill, Algo.WindowSnapshotRunsToTheDeadlineEvenAfterEarlyCompletion
+POV uses rate not rate/(1-rate): Pov.TracksParticipationOfMarketVolume
+PA never re-pegs: PassiveAggressive.RepegsWhenTheTouchMoves
+sends while halted: Twap.NothingSentWhileHalted
+C notional at display price: Sim.TradedVolumeAndNotionalByExecutionType

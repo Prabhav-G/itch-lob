@@ -178,9 +178,10 @@ Any other (state, event) pair is illegal: it's counted and logged, and the state
 
 **Outputs** (`exec_run`): the audit log (every child and fill) and a per-parent CSV (the parent, the market snapshots, and what was filled, when and how). The TCA (M4e) recomputes everything from these two files.
 
-**Evidence** (R-050, R-051):
-- 14 tests, including a property test over 216 random runs: 3 algorithms × 3 fill models × 2 latencies on 12 random flows with halts. With random parameters it never over-commits a parent, never sends a child outside the parent's window or on the wrong side, and the audit log attributes every fill to its parent. Reruns are byte-identical.
-- 8 planted bugs are each caught by the test written for that rule.
+**Evidence** (R-050 to R-052):
+- 16 tests, including a property test over 216 random runs: 3 algorithms × 3 fill models × 2 latencies on 12 random flows with halts. With random parameters it never over-commits a parent, never sends a child outside the parent's window or on the wrong side, and the audit log attributes every fill to its parent. Reruns are byte-identical.
+- 10 planted bugs are each caught by the test written for that rule.
+- A separately written Python checker (`python/lobref/exec_check.py`) rebuilds every parent's fills from the full-day audit logs and recomputes the summary costs. It agrees on all 18 runs, and CI repeats the check on the committed outputs.
 - On the full day, every run leaves the replayed book hash unchanged, and every rerun is byte-identical.
 
 **Limitations:**
