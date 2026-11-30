@@ -1,0 +1,12 @@
+Running main() from /Users/prabhavgoel/Desktop/Quant_Project/build/asan/_deps/googletest-src/googletest/src/gtest_main.cc
+Note: Google Test filter = Sim.Property*
+[==========] Running 1 test from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 1 test from Sim
+[ RUN      ] Sim.PropertyFillsAreConservedAndCausal
+[       OK ] Sim.PropertyFillsAreConservedAndCausal (11287 ms)
+[----------] 1 test from Sim (11287 ms total)
+
+[----------] Global test environment tear-down
+[==========] 1 test from 1 test suite ran. (11287 ms total)
+[  PASSED  ] 1 test.
