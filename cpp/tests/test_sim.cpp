@@ -236,6 +236,38 @@ TEST(Sim, RepeatedSweepsNeverTakeTheSameSharesTwice) {
   EXPECT_GT(sweeps_that_filled, 300) << "the sweeps should actually trade";
 }
 
+// Market volume and notional, for interval VWAP: E at the resting order's
+// price, C at its execution price, P (hidden) at its price, Q (cross) excluded.
+TEST(Sim, TradedVolumeAndNotionalByExecutionType) {
+  const Msg trade = Msg('P', 44).hdr(kLoc, 0, 40).be(11, 8, 0).str(19, "B").be(20, 4, 30).str(24, "SIM     ")
+                        .be(32, 4, 105).be(36, 8, 7);
+  const Msg cross = Msg('Q', 40).hdr(kLoc, 0, 50).be(11, 8, 1000).str(19, "SIM     ").be(27, 4, 104)
+                        .be(31, 8, 8).str(39, "O");
+  auto buf = cat({add(10, 1, 'S', 100, 101), exec(20, 1, 10), exec_px(30, 1, 20, 103), trade, cross});
+  Script s;
+  auto sim = run(buf, s);
+  EXPECT_EQ(sim->traded_volume(kLoc), 10u + 20u + 30u);
+  EXPECT_EQ(sim->traded_notional(kLoc), 10u * 101 + 20u * 103 + 30u * 105);
+}
+
+// The touch a strategy can actually trade at excludes shares it already took.
+TEST(Sim, AvailableTouchExcludesSharesWeTook) {
+  auto buf = cat({add(10, 1, 'S', 30, 101), add(11, 2, 'S', 50, 102)});
+  Script s;
+  s.acts = {buy(20, 101, 20, Tif::kIOC)};
+  auto sim = run(buf, s);
+  auto a = sim->available(kLoc, Side::kAsk);
+  EXPECT_EQ(a.price, 101u);
+  EXPECT_EQ(a.shares, 10u);
+  Script s2;
+  s2.acts = {buy(20, 101, 30, Tif::kIOC)};
+  auto sim2 = run(buf, s2);
+  a = sim2->available(kLoc, Side::kAsk);
+  EXPECT_EQ(a.price, 102u) << "the top level is used up by us";
+  EXPECT_EQ(a.shares, 50u);
+  EXPECT_EQ(sim2->available(kLoc, Side::kBid).price, 0u) << "empty side";
+}
+
 TEST(Sim, LatencyDelaysArrivalAndReports) {
   // Liquidity at 101 exists only between t=10 and t=100.
   auto buf = cat({add(10, 1, 'S', 50, 101), del(100, 1), add(200, 2, 'B', 1, 90)});

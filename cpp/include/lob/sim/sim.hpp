@@ -158,8 +158,38 @@ class Simulator {
   uint64_t now() const { return now_; }
   const Book& book() const { return *book_; }
   // Cumulative executed shares in a symbol so far: displayed (E, C) and hidden (P).
+  // Cross trades (Q: opening/closing/halt crosses) are not included.
   uint64_t traded_volume(uint16_t loc) const { return loc < volume_.size() ? volume_[loc] : 0; }
+  // Cumulative executed notional (price x shares, ITCH price units) over the
+  // same executions: E at the resting order's price, C at its execution price,
+  // P at its price. Interval VWAP = d(notional) / d(volume).
+  uint64_t traded_notional(uint16_t loc) const { return loc < notional_.size() ? notional_[loc] : 0; }
   const SimStats& stats() const { return stats_; }
+
+  // Best price level on `side` that still has displayed shares the strategy
+  // hasn't already taken with its own aggressive orders, and how many.
+  // price = 0 if there is none. book() shows the replayed real book, which
+  // doesn't know what the strategy took, so a strategy that trades
+  // aggressively should read the touch it can actually trade at here.
+  struct Avail { uint32_t price = 0; uint64_t shares = 0; };
+  Avail available(uint16_t loc, Side side) const {
+    const auto& st = book_->stock(loc);
+    Avail a;
+    auto visit = [&](const book::PLevel& l) {
+      if (a.price) return;
+      const auto refs = side == Side::kBid ? book_->fifo_of(st.bids, l.price) : book_->fifo_of(st.asks, l.price);
+      uint64_t sh = 0;
+      for (uint64_t ref : refs) {
+        const uint32_t shares = book_->find(ref)->shares;
+        auto c = consumed_.find(ref);
+        const uint32_t used = c == consumed_.end() ? 0 : c->second;
+        sh += shares > used ? shares - used : 0;
+      }
+      if (sh) a = {l.price, sh};
+    };
+    if (side == Side::kBid) st.bids.for_each(visit); else st.asks.for_each(visit);
+    return a;
+  }
 
   uint64_t send(uint16_t loc, Side side, uint32_t price, uint32_t qty, Tif tif) {
     const uint64_t id = next_id_++;
@@ -183,8 +213,10 @@ class Simulator {
   }
   void on(const itch::AddOrder& m) { add_msg(m.h, m.side, m.shares, m.price, m.order_ref); }
   void on(const itch::AddOrderMpid& m) { add_msg(m.h, m.side, m.shares, m.price, m.order_ref); }
-  void on(const itch::OrderExecuted& m) { exec_msg(m, m.order_ref, m.executed_shares, /*may_fill=*/true); }
-  void on(const itch::OrderExecutedWithPrice& m) { exec_msg(m, m.order_ref, m.executed_shares, /*may_fill=*/false); }
+  void on(const itch::OrderExecuted& m) { exec_msg(m, m.order_ref, m.executed_shares, /*may_fill=*/true, 0); }
+  void on(const itch::OrderExecutedWithPrice& m) {
+    exec_msg(m, m.order_ref, m.executed_shares, /*may_fill=*/false, m.execution_price);
+  }
   void on(const itch::OrderCancel& m) { reduce_msg(m, m.order_ref, m.cancelled_shares); }
   void on(const itch::OrderDelete& m) { remove_msg(m, m.order_ref); }
   void on(const itch::OrderReplace& m) { replace_msg(m); }
@@ -215,6 +247,7 @@ class Simulator {
     begin(m.h.timestamp);
     book_->on(m);
     vol(m.h.stock_locate) += m.shares;
+    notional(m.h.stock_locate) += uint64_t{m.price} * m.shares;
     end_msg(m.h.timestamp);
   }
 
@@ -258,6 +291,10 @@ class Simulator {
   uint64_t& vol(uint16_t loc) {
     if (loc >= volume_.size()) volume_.resize(size_t{loc} + 1, 0);
     return volume_[loc];
+  }
+  uint64_t& notional(uint16_t loc) {
+    if (loc >= notional_.size()) notional_.resize(size_t{loc} + 1, 0);
+    return notional_[loc];
   }
 
   // Run simulator events strictly before time t (or all, for t = ~0).
@@ -433,9 +470,10 @@ class Simulator {
     if (removed) watchers_.erase(ref);
   }
 
-  // Real order `ref` (side s, price px) executed q shares.
+  // Real order `ref` (side s, price px) executed q shares; exec_px is the
+  // execution price for C messages (0 = at the order's display price).
   template <class M>
-  void exec_msg(const M& m, uint64_t ref, uint32_t q, bool may_fill) {
+  void exec_msg(const M& m, uint64_t ref, uint32_t q, bool may_fill, uint32_t exec_px) {
     begin(m.h.timestamp);
     const book::PoolOrder* ro = book_->find(ref);
     const bool known = ro != nullptr;
@@ -451,6 +489,7 @@ class Simulator {
     if (known) shrink_ahead(ref, q, q >= before);
     book_->on(m);
     vol(loc) += q;
+    if (known || exec_px) notional(loc) += uint64_t{exec_px ? exec_px : px} * q;
     if (known) settle_consumed(ref);
     end_msg(m.h.timestamp);
   }
@@ -589,7 +628,7 @@ class Simulator {
   std::unordered_map<uint64_t, std::vector<uint64_t>> watchers_;  // real ref -> shadow ids with it ahead
   std::unordered_map<uint16_t, std::vector<uint64_t>> by_loc_;    // locate -> resting shadow ids
   std::unordered_map<uint64_t, uint32_t> consumed_;               // real ref -> shares taken by us
-  std::vector<uint64_t> volume_;
+  std::vector<uint64_t> volume_, notional_;
   std::unordered_map<std::string, uint16_t> locates_;
   std::vector<char> state_;
   SimStats stats_;
