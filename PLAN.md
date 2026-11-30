@@ -155,7 +155,12 @@ Everything below uses the same replayed Nasdaq day and the M2 book, so it extend
 **4b. Event-driven simulator.** A single-threaded, deterministic event loop that merges replayed ITCH events with strategy events in timestamp order:
 - market data → strategy callback → order → exchange ack/fill → strategy.
 - A configurable **latency model** covers market-data delay and order-entry delay.
-- **Queue-position model:** a joining order's position is the shares already ahead at its level, reduced by executions at that level. Cancels are handled under three assumptions (pessimistic, optimistic, proportional), and every result is reported under all three.
+- **Queue-position model (revised 2026-11-30 during implementation):** ITCH identifies every order, so the orders ahead of a shadow order are known **exactly**, and cancels, replaces and executions of those specific orders move it forward. The three cancel assumptions in the original plan only matter for aggregated (L2) data, so they're replaced by three **fill models** that bound the uncertainty left: whether a real aggressor would have traded with us.
+  - `queue`: the main model.
+  - `trade-through`: pessimistic.
+  - `touch`: optimistic.
+
+  Every result is reported under all three. Model rules were checked on the real day: plain executions are FIFO 99.79% of the time; price-improved `C` executions are not FIFO and never fill shadow orders; and replace = new arrival fits the data best.
 - **Determinism:** the same input, config and seed give a byte-identical event log, checked by hash.
 
 **4c. Order management and pre-trade risk.**
@@ -175,7 +180,7 @@ Everything below uses the same replayed Nasdaq day and the M2 book, so it extend
 - spread paid, fill rate, passive fill share
 - the opportunity cost of unfilled shares.
 
-Each algorithm runs on the same randomized set of parent orders (fixed seed; symbols, times and sizes drawn once and saved). Comparisons use confidence intervals, and every comparison is repeated under all three queue assumptions and at least two latency settings.
+Each algorithm runs on the same randomized set of parent orders (fixed seed; symbols, times and sizes drawn once and saved). Comparisons use confidence intervals, and every comparison is repeated under all three fill models and at least two latency settings.
 
 **Checks (Done when all pass):**
 - With zero strategy orders, the replay matches M2 byte for byte.
@@ -189,7 +194,7 @@ Each algorithm runs on the same randomized set of parent orders (fixed seed; sym
 - matching engine p50/p99 latency and throughput
 - simulator replay speed (events/s)
 - tick-to-order latency of the strategy callback path
-- fill-rate sensitivity to the queue and latency assumptions
+- fill-rate sensitivity to the fill model and latency
 - per-algorithm implementation shortfall, fill rate and passive share, with CIs.
 
 **Stretch (only if time allows; each is listed in postings but isn't central):**

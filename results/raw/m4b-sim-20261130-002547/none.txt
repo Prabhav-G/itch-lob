@@ -1,0 +1,2 @@
+file=data/raw/S112825-v50.txt.gz model=none lat_in_ns=0 lat_md_ns=0 seed=1 probes_per_symbol=50 hold_s=60
+messages=353357889 wall_s=70.75 Mmsg_per_s=4.99 book_hash=e5cbe06fba9b03a7

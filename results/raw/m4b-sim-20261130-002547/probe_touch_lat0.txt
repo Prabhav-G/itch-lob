@@ -1,0 +1,9 @@
+file=data/raw/S112825-v50.txt.gz model=touch lat_in_ns=0 lat_md_ns=0 seed=1 probes_per_symbol=50 hold_s=60
+messages=353357889 wall_s=71.84 Mmsg_per_s=4.92 book_hash=e5cbe06fba9b03a7
+orders=800 shares=80000 skipped_no_quote=0 filled_shares=71214 fill_rate=0.8902
+  fills_aggressive=0 shares_aggressive=0
+  fills_queue=1371 shares_queue=47793
+  fills_trade_through=476 shares_trade_through=11394
+  fills_crossing_add=416 shares_crossing_add=12027
+rejects=703 (of which cancel_too_late=703) behind_exec_while_ahead=0
+c_execs_ignored_for_fills=642 crossing_add_blocked_by_queue=0 fills_blocked_halted=0

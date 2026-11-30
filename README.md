@@ -59,6 +59,16 @@ In memory, full decoding is 5.2× faster than the fastest way of getting the byt
 | Throughput, 10M ops (55% passive, 15% marketable, 25% cancel, 5% replace) | **40.9 ns/op (24.5M ops/s)**, median of 10 runs, on battery | R-035 |
 | Per-operation latency | p99 **167 ns**, p99.9 708 ns (p50 is at the 41.7 ns timer resolution) | R-036 |
 
+### Execution simulator (M4b)
+
+| Check | Result | Log |
+|---|---|---|
+| Replaying the day with and without shadow orders leaves the book unchanged | hash equals R-019 in all 8 full-day runs | R-040 |
+| Queue model on real data: executions behind us while orders were still ahead | **0** (35 before a bug fix the counter exposed) | R-040, R-043 |
+| Is the displayed queue FIFO? | plain executions: **99.79%** FIFO; price-improved `C` executions: 12% | R-039 |
+| Passive fill rate, 800 probe orders (pessimistic / main / optimistic model) | **81.6% / 87.9% / 89.0%** | R-041 |
+| Latency sensitivity | no change at 100 µs; fill rate falls from 87.9% to 87.6% at 100 ms | R-042 |
+
 **Takeaways:**
 - **No single winner.** `vec` has the best throughput and median, but `open` has the best p99.9. Inserting into a sorted vector shifts elements when a book is deep, which shows up in the tail of adds and replaces (R-025).
 - The worst single messages (63–345 ms, all adds) are consistent with a one-time hash index resize while millions of orders are live. In isolation, that resize takes 34–49 ms (R-026). Pre-sizing the index is the obvious fix and hasn't been done yet.

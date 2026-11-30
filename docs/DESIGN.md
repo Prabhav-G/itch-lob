@@ -92,3 +92,31 @@ Every outcome is reported through a sink callback: Ack, Reject, Fill (one per si
 - **Mutation check:** two seeded bugs, trading at the incoming price and removing self-match prevention, both fail the tests (R-034).
 
 **Benchmark flow:** the synthetic flow is generated while a live engine runs alongside, so every cancel and replace targets an order that's actually resting. An earlier version tracked live orders only approximately: 23% of its operations were cheap unknown-id rejects, and stale orders piled up in the book. Both effects distorted the timing, so that version wasn't used for any logged number.
+
+## 4. Execution simulator (M4b)
+
+`cpp/include/lob/sim/sim.hpp` replays a real ITCH day through the order book and lets a strategy place **shadow orders**. These never enter the replayed book, so history isn't changed. Their fills are inferred from what the real market did.
+
+**Clock.** ITCH timestamps drive the clock. Simulator events (order arrivals at the exchange, report deliveries and timers) are ordered by (time, sequence) and interleaved with the replay, which makes runs deterministic. Latency has two parts: the delay from decision to exchange arrival, and the delay from an exchange event to the strategy finding out.
+
+**Queue position is exact.** ITCH identifies every order, so when a shadow order rests, the real orders ahead of it are recorded by reference number. Their cancels, replaces and executions move the shadow order forward exactly. The "cancel assumptions" that queue models need for aggregated L2 data aren't needed here.
+
+**What is modeled, and how it was checked on the real day:**
+
+| Rule | Evidence |
+|---|---|
+| An execution at our price on an order *behind* us, or at a worse price, would have hit us first (queue model) | plain `E` executions follow displayed FIFO 99.79% of the time (R-039) |
+| Executions at a price different from the display price (`C`) never fill us | 88% of them are out of FIFO order (R-039). Letting them fill was a bug found by the queue-model sanity counter, which went from 35 to 0 once fixed (R-040). |
+| A replace (`U`) loses time priority | the ITCH spec doesn't say; of three hypotheses, this one fits the day best (R-039) |
+| A real opposite order that *rests* at a price crossing ours fills us only if nothing real is ahead of us | if orders were still ahead, nothing traded (locked book or auction), so we shouldn't either |
+| No fills while a symbol is halted | trading state from `H` messages |
+| Aggressive shadow orders take displayed liquidity once | shares taken from each real order are remembered until it leaves the book |
+
+**Fill models** bound the one uncertainty left, whether a real aggressor would have traded with us:
+- `trade-through`: pessimistic, fills only on executions at a worse price than ours
+- `queue`: main model
+- `touch`: optimistic, ignores the queue.
+
+On a probe of 800 passive orders, these give 81.6%, 87.9% and 89.0% of shares filled (R-041).
+
+**Not modeled:** market impact of shadow orders on other participants; hidden, reserve and midpoint liquidity; venues other than Nasdaq. There's also no ground truth for orders that never existed, so fill rates are model estimates bounded by the pessimistic and optimistic models.
