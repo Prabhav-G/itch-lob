@@ -1,0 +1,62 @@
+# Design notes
+
+## 1. ITCH parser
+See the README. In short: zero-copy over mmap or chunk buffers, strict validation of length against type, and static dispatch through a template handler.
+
+## 2. Order book (M2)
+
+### What it has to do
+It rebuilds the full **order-level** book for every symbol (about 12k stock locates) from add, execute, cancel, delete and replace messages.
+
+On the dev day (Nov 28, 2025, half day):
+- 130.2M adds, 123.3M deletes, 76.4M replaces, 8.6M executions (E + C) and 4.9M cancels (X).
+- Up to **5.1M orders live at once**.
+- Every order is gone by end of day.
+
+### ITCH semantics
+| Msg | Effect |
+|---|---|
+| A / F | add an order at the back of its price level's FIFO |
+| E | execute N shares of a resting order; remove it if shares reach 0 |
+| C | execute at a price different from the order's display price. The book effect is the same as E: shares come off the resting order. |
+| X | cancel N shares; remove the order if shares reach 0 |
+| D | remove the order |
+| U | replace = remove the original, then add a new reference number at the new price and shares on the same side. The new order goes to the back of the queue, so it loses time priority even at the same price. |
+| P / Q / B | non-displayed trade, cross, broken trade. These don't change the visible book and are counted. |
+
+Anomalies are **counted, never silently ignored**:
+- an unknown reference number
+- a duplicate reference number
+- executing or cancelling more shares than are resting
+- a side other than B or S
+- a message whose locate differs from its order's locate.
+
+On the dev day **every anomaly counter is 0**.
+
+### Crossed books
+The crossed check runs after every add and replace, the only updates that can make a book cross. 102,856 of them left a symbol's book with best bid > best ask, and 87 left it locked (best bid = best ask). Every crossed case is accounted for (`results/raw/m2/book_replay_baseline.txt`). The 87 locked cases haven't been broken down yet.
+- 99.8% happened while the symbol was halted (`H`), paused (`P`, a volatility pause) or in quotation-only mode (`Q`), according to `H` (Stock Trading Action) messages. Orders accumulate in those states without matching.
+- The remaining 199 happened within 10 ms of the symbol resuming to `T`, before the reopening cross executed.
+- Only 31 symbols are involved, the most frequent being small caps (SMX has 83,820). None happened during uninterrupted trading, meaning more than 10 ms after a resume.
+
+### Implementations (ablation)
+| ID | Order index | Price levels | Orders / queue |
+|---|---|---|---|
+| `std` (baseline) | `std::unordered_map<ref, OrderRec>` | `std::map` per side | `std::list<ref>` per level, iterator stored in the order |
+| `pool` | `std::unordered_map<ref, slot>` | `std::map` per side | one pooled `std::vector<Order>` with a free list; an intrusive doubly linked FIFO within each level |
+| `open` | open addressing, linear probing, backward-shift delete, load factor ≤ 0.5 | `std::map` | pooled intrusive |
+| `vec` | open addressing | sorted `std::vector` per side, **best price at the back** | pooled intrusive |
+
+Why each change should help:
+- **Pool and intrusive FIFO.** No heap allocation per order and no separate list node: the queue links live inside the order record.
+- **Open addressing.** The index is the hottest structure: every E, X, D and U looks a reference up. A flat table avoids the pointer-chasing bucket chains of `std::unordered_map`. Backward-shift deletion matters because about 1 in 3 messages deletes a key, and tombstones would pile up.
+- **Sorted vector with best at the back.** Most activity happens near the touch. A short scan from the back finds the level, and inserting or erasing near the back moves few elements. A `std::map` node is about 64 bytes and costs a pointer chase per level visited.
+
+### How the implementations are checked against each other
+1. **Unit tests** cover each semantic in the table above, the anomalies, FIFO order after replace, and independence across locates.
+2. **Property test:** random streams compared against a brute-force model that rebuilds every level from a plain map of references.
+3. **Differential test:** all four implementations run on random multi-symbol streams with wide price ranges and injected anomalies. They must produce the same top-of-book hash after every message, the same counters and errors, and pass the full invariant check.
+4. **Full-day differential:** all four agree on the top-of-book hash after every one of the 343,399,559 book-changing messages of the dev day.
+5. **Mid-day invariant checks:** the full consistency check runs after every 1 GiB chunk of the day, while millions of orders are live. An end-of-day check alone proves little, because the book is empty by then. Tests confirm that the checker does fail on corrupted level totals, order shares, index entries and queue links.
+
+The **independent** reference check is still to come in M3. A separately written Python book will be compared after every message, so this isn't only C++ checking C++.

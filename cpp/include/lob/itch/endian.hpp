@@ -1,6 +1,7 @@
 #pragma once
-// Big-endian loads from unaligned wire bytes. memcpy + bswap compiles to a
-// single load + rev on arm64 / mov + bswap (or movbe) on x86-64.
+// Big-endian loads from unaligned wire bytes. memcpy + bswap: checked with
+// Apple clang 17 -O3 on arm64, the 16/32/64-bit loads compile to one ldr + rev;
+// the 48-bit timestamp is two loads (16 + 32 bit).
 #include <cstdint>
 #include <cstring>
 

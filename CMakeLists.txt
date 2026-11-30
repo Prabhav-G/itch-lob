@@ -34,6 +34,12 @@ target_link_libraries(itch_stats PRIVATE lob)
 add_executable(itch_bench cpp/apps/itch_bench.cpp)
 target_link_libraries(itch_bench PRIVATE lob)
 
+add_executable(book_replay cpp/apps/book_replay.cpp)
+target_link_libraries(book_replay PRIVATE lob)
+
+add_executable(book_bench cpp/apps/book_bench.cpp)
+target_link_libraries(book_bench PRIVATE lob)
+
 # ---- tests ----
 include(CTest)
 if(BUILD_TESTING)
@@ -43,10 +49,12 @@ if(BUILD_TESTING)
     DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
   set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
   FetchContent_MakeAvailable(googletest)
-  add_executable(test_parser cpp/tests/test_parser.cpp)
-  target_link_libraries(test_parser PRIVATE lob GTest::gtest_main)
-  # gtest headers trip some of our stricter warnings
-  target_compile_options(test_parser PRIVATE -Wno-conversion)
   include(GoogleTest)
-  gtest_discover_tests(test_parser)
+  foreach(t test_parser test_book)
+    add_executable(${t} cpp/tests/${t}.cpp)
+    target_link_libraries(${t} PRIVATE lob GTest::gtest_main)
+    # gtest headers trip some of our stricter warnings
+    target_compile_options(${t} PRIVATE -Wno-conversion)
+    gtest_discover_tests(${t})
+  endforeach()
 endif()

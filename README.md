@@ -29,16 +29,16 @@ Every number below links to a row in [RESULTS_LOG.md](RESULTS_LOG.md). Hardware 
 | `mmap_decode` | 20.1 [18.3–21.1] | 0.64 | end-to-end from an mmap of the 11.3 GB raw file, limited by paging (the file doesn't stay resident in 24 GB RAM) | R-010 |
 
 **Takeaways:**
-- In memory, parsing is 6× faster than the fastest way of getting the bytes off disk. So for whole-day replay on this machine, the bottleneck is decompression and I/O, not the parser.
+- In memory, full decoding (120.4M msg/s) is about 5.3× faster than the fastest way of getting the bytes off disk, which is streaming from `.gz` (22.7M msg/s). So for whole-day replay on this machine, the bottleneck is decompression and I/O, not the parser.
 - R-007 records a first benchmark harness that was invalid: it accidentally measured paging. I found it, explained it and kept it in the log rather than deleting it.
 <!-- RESULTS:END -->
 
 ## Design
 
 - **Zero-copy, strict parsing** ([parser.hpp](cpp/include/lob/itch/parser.hpp)).
-  - The input is memory-mapped. Each `[u16 length][payload]` frame is checked against the spec length for its type.
+  - Parsing works in place over any byte buffer (a memory-mapped file or a read chunk), with no copying. Each `[u16 length][payload]` frame is checked against the spec length for its type.
   - An unknown type or a wrong length stops parsing with an error. Nothing is skipped silently.
-  - Fields are decoded with `memcpy` + byte-swap, which compiles to a single load and byte-reverse on arm64.
+  - Fields are decoded with `memcpy` + byte-swap. With Apple clang 17 `-O3` on arm64, each 16/32/64-bit field compiles to one load plus one byte-reverse instruction (`ldr` + `rev`). The 48-bit timestamp takes two loads.
 - **Static dispatch.**
   - The message handler is a template parameter, so each decoded message is passed to an inlinable `on(const T&)` overload with no virtual calls.
   - Handlers derive from `NullHandler` and override only the message types they need.
@@ -53,7 +53,7 @@ Summary below. Full details are in [docs/VERIFICATION.md](docs/VERIFICATION.md).
 2. **Shared digest.** Both implementations compute a position-weighted checksum of every decoded field, for each message type and each stock. On real data, C++ via mmap, C++ via `.gz` streaming and Python must agree **exactly**.
 3. **Unit tests** (GoogleTest, also run under ASan and UBSan): every field of hand-built messages, malformed input, and streaming reassembly.
 4. **Synthetic cross-check.** Random field values for all 23 types, compared C++ vs Python. This also covers types that are rare in real data.
-5. **Sanity checks.** Timestamps must never decrease and stay under 24h. The side field must be B/S. Prices must be at most the spec maximum.
+5. **Sanity checks.** Timestamps must never decrease and stay under 24h. In A, F and P messages, the side field must be B/S and prices must be at most the spec maximum.
 
 ## Build and run
 
@@ -95,4 +95,4 @@ For `framing` and `decode`, the file is read into RAM in 1 GiB chunks, and that 
 - Throughput comes from a single fanless laptop (MacBook Air M3) running on battery, with no core pinning, which macOS doesn't support. Numbers on other machines will differ.
 - The throughput figures are amortized over the day, not per-message latency. Per-message latency percentiles (p50/p99) come in the order book milestone, where operations are heavier.
 - Both decoders come from the same reading of the spec, so a misreading the two share would not be caught (see docs/VERIFICATION.md).
-- The dev day is a half trading day (the day after Thanksgiving), so it carries fewer messages than a normal session.
+- The dev day is a half trading day (the day after Thanksgiving). Its compressed file (4.7 GB) is smaller than those of the full December 2025 days (7.9–12.8 GB), so a full session very likely has more messages. That hasn't been measured yet.

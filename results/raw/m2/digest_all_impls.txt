@@ -1,0 +1,8 @@
+== std
+DIGEST messages=353357889 updates=343399559 hash=e5cbe06fba9b03a7 errors=0 live_end=0 peak_live=5104025 crossed=102856 locked=87 invariants=PASS
+== pool
+DIGEST messages=353357889 updates=343399559 hash=e5cbe06fba9b03a7 errors=0 live_end=0 peak_live=5104025 crossed=102856 locked=87 invariants=PASS
+== open
+DIGEST messages=353357889 updates=343399559 hash=e5cbe06fba9b03a7 errors=0 live_end=0 peak_live=5104025 crossed=102856 locked=87 invariants=PASS
+== vec
+DIGEST messages=353357889 updates=343399559 hash=e5cbe06fba9b03a7 errors=0 live_end=0 peak_live=5104025 crossed=102856 locked=87 invariants=PASS

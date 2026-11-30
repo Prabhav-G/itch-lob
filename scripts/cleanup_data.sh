@@ -48,11 +48,16 @@ echo "Disk before: $(df -h . | tail -1 | awk '{print $4 " free of " $2}')"
 # ---- safety checks ----
 if [[ $BIN_ONLY -eq 0 && $FORCE -eq 0 ]]; then
   fail=0
-  while read -r f; do
-    if [[ ! -e "$f" ]]; then echo "CHECK FAILED: cited result missing: $f"; fail=1
-    elif [[ -z "$(git ls-files -- "$f")" ]]; then echo "CHECK FAILED: cited result not committed: $f"; fail=1
-    fi
-  done < <(grep -oE 'results/[A-Za-z0-9_./-]+' RESULTS_LOG.md 2>/dev/null | sed 's:/$::' | sort -u)
+  # Cited paths may contain shell wildcards (e.g. latency_*.txt): expand them,
+  # and require at least one match.
+  while read -r pat; do
+    matches=()
+    while IFS= read -r m; do matches+=("$m"); done < <(compgen -G "$pat" || true)
+    if [[ ${#matches[@]} -eq 0 ]]; then echo "CHECK FAILED: cited result missing: $pat"; fail=1; continue; fi
+    for f in "${matches[@]}"; do
+      if [[ -z "$(git ls-files -- "$f")" ]]; then echo "CHECK FAILED: cited result not committed: $f"; fail=1; fi
+    done
+  done < <(grep -oE 'results/[A-Za-z0-9_./*-]+' RESULTS_LOG.md 2>/dev/null | sed 's:[/.]$::' | sort -u)
 
   dirty="$(git status --porcelain -- results research RESULTS_LOG.md data/MANIFEST.md 2>/dev/null || true)"
   if [[ -n "$dirty" ]]; then echo "CHECK FAILED: uncommitted result changes:"; echo "$dirty"; fail=1; fi

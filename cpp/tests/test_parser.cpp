@@ -2,6 +2,7 @@
 // independently of parser.hpp) are decoded and every field is checked.
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cstring>
 #include <string>
 #include <vector>
@@ -9,37 +10,11 @@
 #include "lob/io/input.hpp"
 #include "lob/itch/digest.hpp"
 #include "lob/itch/parser.hpp"
+#include "itch_builder.hpp"
 
 using namespace lob::itch;
 
 namespace {
-
-// Builds one message: [u16 BE length][payload], payload initialised to zeros.
-struct Msg {
-  std::vector<uint8_t> b;
-  Msg(char type, size_t len) : b(2 + len, 0) {
-    b[0] = static_cast<uint8_t>(len >> 8);
-    b[1] = static_cast<uint8_t>(len);
-    b[2] = static_cast<uint8_t>(type);
-  }
-  Msg& be(size_t off, int width, uint64_t v) {  // off = payload offset from spec
-    for (int i = width - 1; i >= 0; --i) { b[2 + off + static_cast<size_t>(i)] = static_cast<uint8_t>(v & 0xff); v >>= 8; }
-    return *this;
-  }
-  Msg& str(size_t off, const std::string& s) {
-    std::memcpy(&b[2 + off], s.data(), s.size());
-    return *this;
-  }
-  Msg& hdr(uint16_t locate, uint16_t tracking, uint64_t ts) {
-    return be(1, 2, locate).be(3, 2, tracking).be(5, 6, ts);
-  }
-};
-
-std::vector<uint8_t> cat(std::initializer_list<Msg> ms) {
-  std::vector<uint8_t> out;
-  for (auto& m : ms) out.insert(out.end(), m.b.begin(), m.b.end());
-  return out;
-}
 
 struct Rec : NullHandler {
   using NullHandler::on;
@@ -150,16 +125,19 @@ TEST(Decode, ExecutionsCancelDeleteReplace) {
 TEST(Decode, TradesAndBroken) {
   Rec h;
   auto buf = cat({
-      Msg('P', 44).hdr(3, 4, kTs).be(11, 8, 0).str(19, "B").be(20, 4, 200).str(24, "QQQ     ")
+      Msg('P', 44).hdr(3, 4, kTs).be(11, 8, 0x0F0E0D0C0B0A0908ull).str(19, "B").be(20, 4, 200).str(24, "QQQ     ")
           .be(32, 4, 5000000).be(36, 8, 123456789),
       Msg('Q', 40).hdr(3, 4, kTs).be(11, 8, 0x0102030405060708ull).str(19, "QQQ     ")
           .be(27, 4, 5010000).be(31, 8, 987).str(39, "O"),
       Msg('B', 19).hdr(3, 4, kTs).be(11, 8, 987),
   });
   ASSERT_EQ(run(buf, h).status, ParseStatus::kOk);
+  EXPECT_EQ(h.p.at(0).order_ref, 0x0F0E0D0C0B0A0908ull); EXPECT_EQ(h.p[0].h.stock_locate, 3);
+  EXPECT_EQ(h.p[0].h.tracking_number, 4); EXPECT_EQ(h.p[0].h.timestamp, kTs);
   EXPECT_EQ(h.p.at(0).side, 'B'); EXPECT_EQ(h.p[0].shares, 200u);
   EXPECT_EQ(s8(h.p[0].stock), "QQQ     "); EXPECT_EQ(h.p[0].price, 5000000u);
   EXPECT_EQ(h.p[0].match_number, 123456789u);
+  EXPECT_EQ(s8(h.q.at(0).stock), "QQQ     ");
   EXPECT_EQ(h.q.at(0).shares, 0x0102030405060708ull); EXPECT_EQ(h.q[0].cross_price, 5010000u);
   EXPECT_EQ(h.q[0].match_number, 987u); EXPECT_EQ(h.q[0].cross_type, 'O');
   EXPECT_EQ(h.bk.at(0).match_number, 987u);
@@ -169,9 +147,9 @@ TEST(Decode, DirectorySystemNoiiDlcrMwcb) {
   Rec h;
   auto buf = cat({
       Msg('S', 12).hdr(0, 0, kTs).str(11, "O"),
-      Msg('R', 39).hdr(5, 0, kTs).str(11, "NVDA    ").str(19, "Q").str(20, "N").be(21, 4, 100)
-          .str(25, "N").str(26, "C").str(27, "Z ").str(29, "P").str(30, "N").str(31, " ")
-          .str(32, "1").str(33, "N").be(34, 4, 30000).str(38, "N"),
+      Msg('R', 39).hdr(5, 0x0102, kTs).str(11, "NVDA    ").str(19, "Q").str(20, "D").be(21, 4, 100)
+          .str(25, "Y").str(26, "C").str(27, "ZX").str(29, "P").str(30, "T").str(31, "I")
+          .str(32, "1").str(33, "E").be(34, 4, 30000).str(38, "V"),
       Msg('I', 50).hdr(5, 0, kTs).be(11, 8, 1000).be(19, 8, 200).str(27, "B").str(28, "NVDA    ")
           .be(36, 4, 1).be(40, 4, 2).be(44, 4, 3).str(48, "C").str(49, "L"),
       Msg('O', 48).hdr(5, 0, kTs).str(11, "NEWCO   ").str(19, "Y").be(20, 4, 10).be(24, 4, 20)
@@ -181,21 +159,26 @@ TEST(Decode, DirectorySystemNoiiDlcrMwcb) {
   ASSERT_EQ(run(buf, h).status, ParseStatus::kOk);
   EXPECT_EQ(h.s.at(0).event_code, 'O');
   const auto& r = h.r.at(0);
+  EXPECT_EQ(r.h.stock_locate, 5); EXPECT_EQ(r.h.tracking_number, 0x0102); EXPECT_EQ(r.h.timestamp, kTs);
   EXPECT_EQ(s8(r.stock), "NVDA    "); EXPECT_EQ(r.market_category, 'Q');
-  EXPECT_EQ(r.financial_status, 'N'); EXPECT_EQ(r.round_lot_size, 100u);
-  EXPECT_EQ(r.issue_classification, 'C'); EXPECT_EQ(r.authenticity, 'P');
-  EXPECT_EQ(r.luld_ref_price_tier, '1'); EXPECT_EQ(r.etp_leverage_factor, 30000u);
-  EXPECT_EQ(r.inverse_indicator, 'N');
+  EXPECT_EQ(r.financial_status, 'D'); EXPECT_EQ(r.round_lot_size, 100u);
+  EXPECT_EQ(r.round_lots_only, 'Y'); EXPECT_EQ(r.issue_classification, 'C');
+  EXPECT_EQ(std::string(r.issue_subtype.data(), 2), "ZX"); EXPECT_EQ(r.authenticity, 'P');
+  EXPECT_EQ(r.short_sale_threshold, 'T'); EXPECT_EQ(r.ipo_flag, 'I');
+  EXPECT_EQ(r.luld_ref_price_tier, '1'); EXPECT_EQ(r.etp_flag, 'E');
+  EXPECT_EQ(r.etp_leverage_factor, 30000u); EXPECT_EQ(r.inverse_indicator, 'V');
   const auto& i = h.i.at(0);
+  EXPECT_EQ(s8(i.stock), "NVDA    ");
   EXPECT_EQ(i.paired_shares, 1000u); EXPECT_EQ(i.imbalance_shares, 200u);
   EXPECT_EQ(i.imbalance_direction, 'B'); EXPECT_EQ(i.far_price, 1u); EXPECT_EQ(i.near_price, 2u);
   EXPECT_EQ(i.current_reference_price, 3u); EXPECT_EQ(i.cross_type, 'C');
   EXPECT_EQ(i.price_variation_indicator, 'L');
   const auto& o = h.o.at(0);
+  EXPECT_EQ(s8(o.stock), "NEWCO   "); EXPECT_EQ(o.open_eligibility_status, 'Y');
   EXPECT_EQ(o.min_allowable_price, 10u); EXPECT_EQ(o.max_allowable_price, 20u);
   EXPECT_EQ(o.near_execution_price, 30u); EXPECT_EQ(o.near_execution_time, 0x0A0B0C0D0E0F1011ull);
   EXPECT_EQ(o.lower_price_range_collar, 40u); EXPECT_EQ(o.upper_price_range_collar, 50u);
-  EXPECT_EQ(h.v.at(0).level1, 111u); EXPECT_EQ(h.v[0].level3, 333u);
+  EXPECT_EQ(h.v.at(0).level1, 111u); EXPECT_EQ(h.v[0].level2, 222u); EXPECT_EQ(h.v[0].level3, 333u);
 }
 
 TEST(Framing, TruncatedMessageNeedsMoreData) {

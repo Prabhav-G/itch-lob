@@ -23,7 +23,7 @@ The digest file holds:
 - for each stock locate: the symbol (from the last 'R' message), the count, and the sum of `msg_digest`
 - the total messages and bytes, the maximum timestamp, and how many times the timestamp went *backwards* from one message to the next.
 
-The position weights mean that reading two same-width fields in swapped order (for example shares and price in 'A') changes the digest. There's a unit test for this: `Digest.WeightsDetectSwappedFields`.
+The position weights mean that reading two same-width fields in swapped order (for example shares and price in 'A') changes the digest whenever the two values differ. There's a unit test for this: `Digest.WeightsDetectSwappedFields`.
 
 ## Strictness
 Both parsers stop with an error on:
@@ -35,7 +35,7 @@ Nothing is skipped silently, so a clean run means every byte of the file was fra
 
 ## Test layers
 1. **C++ unit tests** (`cpp/tests/test_parser.cpp`, GoogleTest; also run under ASan and UBSan):
-   - hand-built messages for every order and trade type plus R, S, I, O and V, with every field checked
+   - hand-built messages for every order and trade type (A, F, E, C, X, D, U, P, Q, B) plus R, S, I, O and V, with every body field checked. The header (locate, tracking number, 48-bit timestamp) is decoded by one shared function, and that's checked field by field on A, R and P. The other 8 types (H, Y, L, W, K, J, h, N) are covered by the synthetic cross-check below.
    - error cases: truncated message, wrong length, unknown type, zero length
    - streaming reassembly at every chunk size from 1 to 64 bytes.
 2. **Synthetic cross-check** (`python/tests/test_decoder.py`): random field values for all 23 message types, so every byte of every field is exercised, including types that are rare in real data. The C++ and Python digests must match exactly.

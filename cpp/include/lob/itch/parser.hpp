@@ -5,6 +5,7 @@
 // Dispatch is static: the Handler is a template parameter, so every on_*()
 // call can be inlined. Handlers derive from NullHandler and hide only the
 // callbacks they care about.
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>

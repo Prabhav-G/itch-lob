@@ -14,6 +14,6 @@
 
 ### Known sources of noise
 - **macOS doesn't let you pin a thread to a core.** The scheduler normally puts a busy foreground thread on a performance core, but this isn't guaranteed.
-- **The machine is fanless.** Long runs can be thermally throttled. Each benchmark reports the min, median and max over at least 10 runs, so throttling shows up as spread.
-- **Power state:** each results-log row records it. The 2026-11-29 runs (R-007 to R-011) were **on battery** with Low Power Mode off. A rerun on AC power is still to do.
+- **The machine is fanless.** Long runs can be thermally throttled. Each benchmark reports the min, median and max over repeated runs (10 for the parser, 5 for the order book, whose runs take minutes each), so throttling shows up as spread.
+- **Power state:** each results-log row records it. The parser runs (R-007 to R-011) and the first order book throughput run (R-015) were **on battery** with Low Power Mode off. Later runs say which power source they used.
 - Background apps are closed during benchmark runs, but other system activity can't be fully controlled.

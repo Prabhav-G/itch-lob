@@ -147,8 +147,8 @@ int main(int argc, char** argv) {
     else { std::fprintf(stderr, "unknown mode %s\n", mode.c_str()); return 2; }
     std::printf("run=%d secs=%.6f messages=%llu bytes=%llu Mmsg_per_s=%.3f GB_per_s=%.3f check=%llu\n",
                 i, r.secs, static_cast<unsigned long long>(r.messages),
-                static_cast<unsigned long long>(r.bytes), r.messages / r.secs / 1e6,
-                r.bytes / r.secs / 1e9, static_cast<unsigned long long>(r.check));
+                static_cast<unsigned long long>(r.bytes), static_cast<double>(r.messages) / r.secs / 1e6,
+                static_cast<double>(r.bytes) / r.secs / 1e9, static_cast<unsigned long long>(r.check));
     std::fflush(stdout);
     if (!out.empty() && (r.check != out[0].check || r.messages != out[0].messages)) {
       std::fprintf(stderr, "ERROR: run results differ between runs\n");
