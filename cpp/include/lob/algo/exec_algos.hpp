@@ -103,6 +103,12 @@ struct ParentResult {
   uint64_t passive_shares = 0, aggressive_shares = 0;
   uint64_t filled_at_deadline = 0;
   uint32_t children = 0, risk_rejects = 0, cancels = 0;
+  // TCA benchmarks. end_bid/end_ask: the quote at the deadline (prices any
+  // unfilled shares). quote_sum_*: sum over fills of qty x (bid + ask) of the
+  // real book when the fill happened, i.e. 2 x the mid-weighted notional, kept
+  // in integers; fills with a one-sided book go to unquoted_shares instead.
+  uint32_t end_bid = 0, end_ask = 0;
+  uint64_t quote_sum_passive = 0, quote_sum_aggressive = 0, unquoted_shares = 0;
 };
 
 class Runner : public oms::Algo {
@@ -147,7 +153,13 @@ class Runner : public oms::Algo {
     if (r.type == sim::RType::kFill) {
       pr.filled += r.qty;
       pr.fill_notional += uint64_t{r.price} * r.qty;
-      (r.kind == sim::FillKind::kAggressive ? pr.aggressive_shares : pr.passive_shares) += r.qty;
+      const bool aggr = r.kind == sim::FillKind::kAggressive;
+      (aggr ? pr.aggressive_shares : pr.passive_shares) += r.qty;
+      if (r.quote_bid != 0 && r.quote_ask != 0)
+        (aggr ? pr.quote_sum_aggressive : pr.quote_sum_passive) +=
+            uint64_t{r.qty} * (uint64_t{r.quote_bid} + r.quote_ask);
+      else
+        pr.unquoted_shares += r.qty;
       if (pr.status == Status::kActive) pr.filled_at_deadline = pr.filled;
     }
     // Outstanding = open quantity of non-terminal children.
@@ -419,6 +431,9 @@ class Runner : public oms::Algo {
     s.end_snapped = true;
     res_[i].vol_end = o.sim().traded_volume(res_[i].locate);
     res_[i].notional_end = o.sim().traded_notional(res_[i].locate);
+    const auto& stock = o.sim().book().stock(res_[i].locate);
+    res_[i].end_bid = stock.bids.empty() ? 0 : stock.bids.best().price;
+    res_[i].end_ask = stock.asks.empty() ? 0 : stock.asks.best().price;
   }
 
   Params prm_;

@@ -83,6 +83,41 @@ std::vector<Msg> book(uint32_t ask_sh = 100'000, uint32_t bid_sh = 100'000) {
 
 }  // namespace
 
+// ---------------- TCA benchmarks ----------------
+// The results carry the quote at each fill (summed as qty x (bid + ask), split
+// passive / aggressive) and the quote at the deadline.
+TEST(Tca, AggressiveFillQuotesAndDeadlineQuote) {
+  Params prm;
+  prm.kind = Kind::kTwap;
+  prm.twap_slices = 1;
+  prm.take_bps = 0;
+  auto body = book();
+  body.push_back(add(500, 7, 'B', 10, kBid + 100));  // bid improves before the deadline
+  auto r = run(body, prm, {buy(100, 10, 1000)});
+  EXPECT_EQ(r.res().filled, 100u);
+  EXPECT_EQ(r.res().quote_sum_aggressive, 100ull * (kBid + kAsk));
+  EXPECT_EQ(r.res().quote_sum_passive, 0u);
+  EXPECT_EQ(r.res().unquoted_shares, 0u);
+  EXPECT_EQ(r.res().end_bid, kBid + 100);
+  EXPECT_EQ(r.res().end_ask, kAsk);
+}
+
+TEST(Tca, PassiveFillQuoteAndOneSidedDeadlineQuote) {
+  Params prm;
+  prm.kind = Kind::kPassiveAggressive;
+  prm.urgency = 0;
+  prm.cleanup = false;
+  // touch model: the execution of the bid ahead of us at our price fills us
+  auto r = run({add(2, 1, 'S', 1000, kAsk), add(3, 2, 'B', 100, kBid), exec(60, 2, 100)}, prm,
+               {buy(100, 10, 1000)}, Config{0, 0, FillModel::kTouch});
+  EXPECT_EQ(r.res().passive_shares, 100u);
+  EXPECT_EQ(r.res().fill_notional, 100ull * kBid);
+  EXPECT_EQ(r.res().quote_sum_passive, 100ull * (kBid + kAsk)) << "quoted before the execution";
+  EXPECT_EQ(r.res().quote_sum_aggressive, 0u);
+  EXPECT_EQ(r.res().end_bid, 0u) << "the only bid was executed";
+  EXPECT_EQ(r.res().end_ask, kAsk);
+}
+
 // ---------------- TWAP ----------------
 TEST(Twap, EqualSlicesOnSchedule) {
   Params prm;

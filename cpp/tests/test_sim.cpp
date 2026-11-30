@@ -250,6 +250,30 @@ TEST(Sim, TradedVolumeAndNotionalByExecutionType) {
   EXPECT_EQ(sim->traded_notional(kLoc), 10u * 101 + 20u * 103 + 30u * 105);
 }
 
+// Every fill carries the real book's quote when it happened, taken before the
+// message that caused it is applied (the TCA's benchmark for spread paid).
+TEST(Sim, FillsCarryThePreTradeQuote) {
+  auto buf = cat({add(10, 1, 'B', 10, 100), add(11, 2, 'S', 50, 104), add(12, 3, 'S', 30, 105),
+                  exec(30, 1, 10),             // r1 was ahead of us: no fill
+                  add(31, 4, 'B', 20, 100),    // behind us
+                  exec(32, 4, 20),             // hits us first; empties the bid side
+                  add(50, 5, 'B', 5, 90)});
+  Script s;
+  s.acts = {buy(15, 100, 10), buy(20, 105, 60, Tif::kIOC), buy(40, 105, 5, Tif::kIOC)};
+  run(buf, s, Config{0, 7, FillModel::kQueue});
+  auto f = s.fills();
+  ASSERT_EQ(f.size(), 4u);
+  // t=20 aggressive: 50 @ 104 and 10 @ 105 against bid 100 / ask 104
+  EXPECT_EQ(f[0].kind, FillKind::kAggressive); EXPECT_EQ(f[0].price, 104u);
+  EXPECT_EQ(f[1].kind, FillKind::kAggressive); EXPECT_EQ(f[1].price, 105u);
+  for (int k : {0, 1}) { EXPECT_EQ(f[k].quote_bid, 100u); EXPECT_EQ(f[k].quote_ask, 104u); }
+  // t=32 passive: quoted before the execution removed the last bid
+  EXPECT_EQ(f[2].kind, FillKind::kQueue); EXPECT_EQ(f[2].exch_time, 32u); EXPECT_EQ(f[2].time, 39u);
+  EXPECT_EQ(f[2].quote_bid, 100u); EXPECT_EQ(f[2].quote_ask, 104u);
+  // t=40 aggressive with no bids: one-sided quote (the real ask is still 104)
+  EXPECT_EQ(f[3].price, 105u); EXPECT_EQ(f[3].quote_bid, 0u); EXPECT_EQ(f[3].quote_ask, 104u);
+}
+
 // The touch a strategy can actually trade at excludes shares it already took.
 TEST(Sim, AvailableTouchExcludesSharesWeTook) {
   auto buf = cat({add(10, 1, 'S', 30, 101), add(11, 2, 'S', 50, 102)});

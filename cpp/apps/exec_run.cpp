@@ -159,9 +159,10 @@ int main(int argc, char** argv) {
     if (!f) { std::fprintf(stderr, "cannot write %s\n", results_path.c_str()); return 1; }
     std::fprintf(f, "id,symbol,locate,side,qty,start_ns,end_ns,status,skip_reason,arrival_bid,arrival_ask,"
                     "vol_start,notional_start,vol_end,notional_end,filled,filled_at_deadline,fill_notional,"
-                    "passive_shares,aggressive_shares,children,risk_rejects,cancels\n");
+                    "passive_shares,aggressive_shares,children,risk_rejects,cancels,end_bid,end_ask,quote_sum_passive,"
+                    "quote_sum_aggressive,unquoted_shares\n");
     for (const auto& x : runner->results())
-      std::fprintf(f, "%u,%s,%u,%c,%u,%llu,%llu,%s,%s,%u,%u,%llu,%llu,%llu,%llu,%llu,%llu,%llu,%llu,%llu,%u,%u,%u\n",
+      std::fprintf(f, "%u,%s,%u,%c,%u,%llu,%llu,%s,%s,%u,%u,%llu,%llu,%llu,%llu,%llu,%llu,%llu,%llu,%llu,%u,%u,%u,%u,%u,%llu,%llu,%llu\n",
                    x.p.id, x.p.symbol.c_str(), x.locate, x.p.side == Side::kBid ? 'B' : 'S', x.p.qty,
                    (unsigned long long)x.p.start_ns, (unsigned long long)x.p.end_ns, status_name(x.status),
                    x.skip_reason.c_str(), x.arrival_bid, x.arrival_ask, (unsigned long long)x.vol_start,
@@ -169,7 +170,8 @@ int main(int argc, char** argv) {
                    (unsigned long long)x.notional_end, (unsigned long long)x.filled,
                    (unsigned long long)x.filled_at_deadline, (unsigned long long)x.fill_notional,
                    (unsigned long long)x.passive_shares, (unsigned long long)x.aggressive_shares, x.children,
-                   x.risk_rejects, x.cancels);
+                   x.risk_rejects, x.cancels, x.end_bid, x.end_ask, (unsigned long long)x.quote_sum_passive,
+                   (unsigned long long)x.quote_sum_aggressive, (unsigned long long)x.unquoted_shares);
     std::fclose(f);
   }
 

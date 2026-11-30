@@ -108,6 +108,10 @@ struct SimReport {
   uint32_t leaves;    // remaining after this event
   uint64_t exch_time; // when it happened at the exchange
   uint64_t time;      // when the strategy receives it
+  // Fills only: best bid / ask of the real book when the fill happened, before
+  // the message that caused it was applied (0 = side empty). Benchmarks the
+  // fill for spread paid in the TCA.
+  uint32_t quote_bid = 0, quote_ask = 0;
 };
 
 class Simulator;
@@ -325,6 +329,9 @@ class Simulator {
   void report(RType t, FillKind k, const Order& o, uint32_t px, uint32_t qty, uint32_t leaves) {
     SimReport r{t, k, o.id, o.loc, o.side, px, qty, leaves, now_, now_ + cfg_.latency_md_ns};
     if (t == RType::kFill) {
+      const auto& st = book_->stock(o.loc);
+      r.quote_bid = st.bids.empty() ? 0 : st.bids.best().price;
+      r.quote_ask = st.asks.empty() ? 0 : st.asks.best().price;
       ++stats_.fills;
       stats_.filled_shares += qty;
       ++stats_.fills_by_kind[static_cast<int>(k)];
