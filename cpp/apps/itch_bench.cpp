@@ -20,6 +20,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -81,7 +82,7 @@ RunOut run_framing(const std::string& path, std::vector<uint8_t>& buf) {
 }
 
 RunOut run_decode(const std::string& path, std::vector<uint8_t>& buf) {
-  auto* d = new lob::itch::Digest();
+  auto d = std::make_unique<lob::itch::Digest>();
   uint64_t n = 0, bytes = 0;
   const double s = timed_chunks(path, buf, [&](const uint8_t* p, size_t size) {
     const auto r = lob::itch::parse(p, size, *d);
@@ -95,30 +96,27 @@ RunOut run_decode(const std::string& path, std::vector<uint8_t>& buf) {
   }, bytes);
   uint64_t check = 0;
   for (const auto& c : d->by_type) check += c.sum;
-  delete d;
   return {s, n, bytes, check};
 }
 
 RunOut run_mmap_decode(const std::string& path) {
   lob::io::MappedFile mf(path);
-  auto* d = new lob::itch::Digest();
+  auto d = std::make_unique<lob::itch::Digest>();
   const auto t0 = std::chrono::steady_clock::now();
   const auto r = lob::itch::parse(mf.data(), mf.size(), *d);
   const double s = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
   uint64_t check = 0;
   for (const auto& c : d->by_type) check += c.sum;
-  delete d;
   return {s, r.messages, r.consumed, check};
 }
 
 RunOut run_gz(const std::string& path) {
-  auto* d = new lob::itch::Digest();
+  auto d = std::make_unique<lob::itch::Digest>();
   const auto t0 = std::chrono::steady_clock::now();
   const auto r = lob::io::parse_gz_file(path, *d);
   const double s = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
   uint64_t check = 0;
   for (const auto& c : d->by_type) check += c.sum;
-  delete d;
   return {s, r.messages, r.consumed, check};
 }
 

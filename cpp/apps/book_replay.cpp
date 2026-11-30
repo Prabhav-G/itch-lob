@@ -10,6 +10,7 @@
 #include <vector>
 #include <cstdio>
 #include <cstring>
+#include <memory>
 #include <string>
 #include <utility>
 
@@ -68,7 +69,7 @@ int main(int argc, char** argv) {
   for (int i = 2; i < argc; ++i)
     if (std::strcmp(argv[i], "--no-invariants") == 0) invariants = false;
 
-  auto* book = new Diag();
+  auto book = std::make_unique<Diag>();
   const auto t0 = std::chrono::steady_clock::now();
   const auto r = lob::io::parse_file(argv[1], *book);
   const double secs = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();

@@ -57,7 +57,9 @@ def test_cpp_matches_python_on_synthetic(tmp_path, seed):
     p = tmp_path / "s.itch"
     p.write_bytes(synth.make(100_000, seed=seed))
     jc, jp = tmp_path / "c.json", tmp_path / "p.json"
-    subprocess.run([str(CPP), str(p), "--json", str(jc)], check=True, capture_output=True)
+    res = subprocess.run([str(CPP), str(p), "--json", str(jc)], capture_output=True, text=True)
+    if res.returncode != 0:  # surface sanitizer / error output in CI logs
+        pytest.fail(f"itch_stats exited {res.returncode}\nstderr:\n{res.stderr}\nstdout:\n{res.stdout}")
     decoder.main([str(p), "--json", str(jp), "--workers", "2"])
     a, b = json.loads(jc.read_text()), json.loads(jp.read_text())
     assert len(a["by_type"]) == 23  # every message type exercised

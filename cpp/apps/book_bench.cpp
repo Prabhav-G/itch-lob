@@ -170,7 +170,7 @@ int run(const std::string& mode, const std::string& path, int runs) {
                 (unsigned long long)ovh.pct(0.5), (unsigned long long)ovh.pct(0.99));
     for (int run_i = 0; run_i < runs; ++run_i) {
       auto b = std::make_unique<Book>();
-      std::array<Hist, 256>* hist = new std::array<Hist, 256>();
+      auto hist = std::make_unique<std::array<Hist, 256>>();
       Hist all;
       chunks(path, buf, [&](const uint8_t* p, size_t size) {
         size_t off = 0;
@@ -201,7 +201,6 @@ int run(const std::string& mode, const std::string& path, int runs) {
         if (h.n) { char nm[2] = {t, 0}; line(nm, h); }
       }
       std::fflush(stdout);
-      delete hist;
     }
     return 0;
   }

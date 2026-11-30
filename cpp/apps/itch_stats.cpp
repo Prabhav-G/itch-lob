@@ -5,6 +5,7 @@
 #include <chrono>
 #include <cstdio>
 #include <cstring>
+#include <memory>
 #include <string>
 
 #include "lob/io/input.hpp"
@@ -20,7 +21,7 @@ int main(int argc, char** argv) {
   for (int i = 2; i + 1 < argc; ++i)
     if (std::strcmp(argv[i], "--json") == 0) json_path = argv[i + 1];
 
-  auto* d = new lob::itch::Digest();  // large; keep off the stack
+  auto d = std::make_unique<lob::itch::Digest>();  // large; keep off the stack
   const auto t0 = std::chrono::steady_clock::now();
   const lob::itch::ParseResult r = lob::io::parse_file(path, *d);
   const double secs = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
