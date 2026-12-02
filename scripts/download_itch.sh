@@ -6,7 +6,8 @@
 # connection fell to ~0.45 MB/s while a second one got ~4.7 MB/s), so the file
 # is fetched as N byte ranges in parallel (default 8), each resumable and
 # retried, then joined. The joined size must equal the server's
-# Content-Length; gzip integrity is checked later by every reader of the file.
+# Content-Length; gzip integrity (CRC) is checked later by every reader of the file
+# (itch_filter fails on any gzip stream error).
 set -euo pipefail
 NAME="$1"
 SEG="${2:-8}"
@@ -26,10 +27,13 @@ else
     want=$(( b - a + 1 ))
     (
       f="$NAME.part$i"
-      for try in 1 2 3 4 5 6 7 8 9 10; do
+      # No curl --retry: curl restarts a range from its start on retry and,
+      # writing to stdout, cannot discard what it already appended. Each try
+      # here resumes from the bytes actually on disk instead.
+      for try in $(seq 1 30); do
         have=$( [ -f "$f" ] && (stat -f %z "$f" 2>/dev/null || stat -c %s "$f") || echo 0)
-        [ "$have" -ge "$want" ] && exit 0
-        curl -sf --retry 5 -r "$((a + have))-$b" "$URL" >> "$f" || sleep 5
+        [ "$have" -ge "$want" ] && break
+        curl -sf -r "$((a + have))-$b" "$URL" >> "$f" || sleep 5
       done
       have=$(stat -f %z "$f" 2>/dev/null || stat -c %s "$f")
       [ "$have" -eq "$want" ] || { echo "segment $i incomplete: $have of $want" >&2; exit 1; }
