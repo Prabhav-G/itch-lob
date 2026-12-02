@@ -1,0 +1,9 @@
+size_bytes: 11686489681
+sha256: 2efb3171981f913ecfac8b1a01a79207c06fcda533a62b387b8f3f4effee6c76
+server_size=11686489681 local_size=11686489681
+itch_filter: 854819795 frames read, 88698155 kept (2835997839 bytes); symbols: AAPL=26 AVGO=868 GOOGL=4688 IWM=5797 META=6848 NVDA=7718 QQQ=8866 SPY=10140 TSLA=10849
+symbols=9 chains_equal=9 differ=[] filtered_anomalies=0
+deleted data/raw/S121625-v50.txt.gz
+ofi_grid: 88698155 messages, 9 symbols, 23400 seconds each, 31696639 quote-change events in the grid (0 with an invalid quote), out_of_order=0 -> data/derived/S121625-ofi.csv
+rows compared=210600 cpp_rows=210600 mismatches=0 ref_book_anomalies=0 quote_changes={'AAPL': 890518, 'AVGO': 645365, 'GOOGL': 3082601, 'IWM': 4555712, 'META': 175054, 'NVDA': 5273963, 'QQQ': 7367257, 'SPY': 8610015, 'TSLA': 2315818}
+DONE S121625

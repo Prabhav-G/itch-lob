@@ -1,0 +1,27 @@
+file: data/derived/S121625-m5.bin
+status: 0 (0=ok)
+messages: 88698155
+bytes consumed: 2835997839
+timestamp decreases: 0   max timestamp (ns): 72300000020416
+sanity: side not B/S in A/F/P: 0   price > 200000.0000 in A/F/P: 0   timestamp >= 24h: 0
+ends with End of Messages (S/C): yes
+wall time: 4.493 s (single run, not a benchmark)
+
+type             count
+A             30937223
+C                47297
+D             29553434
+E              1738646
+F                43453
+H                    9
+I                 4639
+K                    1
+L                  407
+P               480465
+Q                   18
+R                    9
+S                    6
+U             25757870
+V                    1
+X               134668
+Y                    9
