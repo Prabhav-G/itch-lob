@@ -1,0 +1,12 @@
+CAUGHT: short side sign ignored
+CAUGHT: exit take fee not charged
+CAUGHT: one rebate for every tape
+CAUGHT: stranded shares valued at 0
+CAUGHT: ties go to the larger theta
+MISSED: threshold uses theta 1
+CAUGHT: cost omits fees
+CAUGHT: Sharpe with population std
+CAUGHT: bootstrap mean of resampled sums not per trade
+CAUGHT: signal window lets t + h leave the window
+9/10 planted bugs caught
+after adding test_signals_are_exactly_the_points_above_half_c: CAUGHT: threshold uses theta 1  ['FAILED tests/test_ofi_strategy.py::test_signals_are_exactly_the_points_above_half_c']

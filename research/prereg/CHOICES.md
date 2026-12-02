@@ -12,4 +12,17 @@ Pooled validation OOS R² of the chosen w: h = 1 s 0.0004; h = 10 s −0.0000; h
 
 ## Step 5.4: entry threshold θ
 
-Pending: to be chosen on the validation day by the highest net P&L (EVAL_PLAN §5) once the strategy code is built and tested. The test days are downloaded only after θ is recorded here.
+Rule (EVAL_PLAN §5): the θ ∈ {0.5, 1, 1.5, 2} with the highest net P&L on the validation day, recorded even if every option loses money. Interpretation, fixed in code (`lobref.ofi_strategy.choose_theta`) before the validation runs: the net P&L is the primary strategy's (aggressive entry and exit) under the queue fill model at 1 ms latency each way, the configuration of the decision rule; ties go to the smaller θ (none occurred).
+
+Model for the validation runs: h = 10 s, w = 1 s, fitted on the 5 train days; D and c from the train days.
+
+theta: 2
+
+| θ | trades | gross | fees | net | net per trade [95% CI] |
+|---|---|---|---|---|---|
+| 0.5 | 47 | −$450.00 | −$28.10 | −$478.10 | −$10.17 [−16.91, −1.96] |
+| 1 | 19 | −$215.48 | −$11.40 | −$226.88 | −$11.94 [−24.55, 6.24] |
+| 1.5 | 10 | −$221.68 | −$6.00 | −$227.68 | −$22.77 [−28.12, −17.34] |
+| 2 | 3 | −$72.16 | −$1.80 | **−$73.96** | −$24.65 [−27.64, −18.80] |
+
+Every θ loses money; θ = 2 loses least because it trades least (3 trades). With so few validation trades the choice is close to arbitrary, and the test days may produce very few or no trades at θ = 2. That is reported as measured. Runs: `results/raw/m5-strategy/val/` (signals, trades, OMS audit logs, P&L; every trade matches its audit log and every decision quote matches the grid).

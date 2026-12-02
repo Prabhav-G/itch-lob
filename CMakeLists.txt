@@ -67,6 +67,9 @@ target_link_libraries(itch_filter PRIVATE lob)
 add_executable(ofi_grid cpp/apps/ofi_grid.cpp)
 target_link_libraries(ofi_grid PRIVATE lob)
 
+add_executable(ofi_trade cpp/apps/ofi_trade.cpp)
+target_link_libraries(ofi_trade PRIVATE lob)
+
 # ---- fuzzing ----
 # Random-input drivers build everywhere (and run as tests). With
 # -DLOB_FUZZ=ON and clang, the same targets also build as coverage-guided
@@ -95,7 +98,7 @@ if(BUILD_TESTING)
   set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
   FetchContent_MakeAvailable(googletest)
   include(GoogleTest)
-  foreach(t test_parser test_book test_match test_sim test_oms test_algo test_ofi)
+  foreach(t test_parser test_book test_match test_sim test_oms test_algo test_ofi test_ofi_strategy)
     add_executable(${t} cpp/tests/${t}.cpp)
     target_link_libraries(${t} PRIVATE lob GTest::gtest_main)
     # gtest headers trip some of our stricter warnings

@@ -1,0 +1,7 @@
+files=['trades_aggr_queue_lat1_theta1.5.csv'] B=2000 seed=1
+trades=10 gross=$-221.68 fees=$-6.00 net=$-227.68
+net per trade=$-22.7680 [-28.1214, -17.3414]  (-6.472 bps [-7.963, -4.984])
+exits retried=0.0000 stranded trades=0 (P&L at the mark $0.00, unmarked 0)
+intraday Sharpe (5-min buckets, not annualised)=-0.306 over 72 buckets; empty bootstrap resamples=0
+decision quotes differing from the grid: 0
+audit-log cross-check: 0 differences

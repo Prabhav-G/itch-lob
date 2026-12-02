@@ -1,0 +1,13 @@
+CAUGHT: threshold >= instead of >
+CAUGHT: one retry too few
+CAUGHT: exit takes from the wrong side
+CAUGHT: symbol never freed
+CAUGHT: passive exit joins the far touch
+CAUGHT: stranded shares not recorded
+CAUGHT: hold timed from the entry report
+MISSED: partial entry ignored (no-fill check on full qty)
+CAUGHT: exit fills counted as entry
+CAUGHT: busy check ignored
+CAUGHT: signal side inverted
+10/11 planted bugs caught
+after adding PartialEntryIsThePosition: CAUGHT: partial entry ignored

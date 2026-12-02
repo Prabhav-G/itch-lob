@@ -1,0 +1,4 @@
+file=data/derived/S121625-m5.bin signals=results/raw/m5-strategy/val/signals_S121625.csv theta=1.500 exit=aggressive model=queue lat_in_ns=1000000 lat_md_ns=1000000
+messages=88698155 wall_s=20.52 book_hash=782fcbf49c1927e0
+candidates=51 below_threshold=40 signals=11 skipped_busy=1 skipped_no_market=0 risk_rejects=0
+trades=10 with_fill=10 exit_retried=0 stranded=0 not_finished=0 oms_illegal=0 oms_sent=20 audit_records=123
