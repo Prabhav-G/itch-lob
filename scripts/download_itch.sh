@@ -29,11 +29,12 @@ else
       f="$NAME.part$i"
       # No curl --retry: curl restarts a range from its start on retry and,
       # writing to stdout, cannot discard what it already appended. Each try
-      # here resumes from the bytes actually on disk instead.
+      # here resumes from the bytes actually on disk instead. A transfer below
+      # 10 KB/s for 2 minutes (e.g. a connection dead after sleep) is aborted and resumed.
       for try in $(seq 1 30); do
         have=$( [ -f "$f" ] && (stat -f %z "$f" 2>/dev/null || stat -c %s "$f") || echo 0)
         [ "$have" -ge "$want" ] && break
-        curl -sf -r "$((a + have))-$b" "$URL" >> "$f" || sleep 5
+        curl -sf --connect-timeout 30 --speed-limit 10240 --speed-time 120 -r "$((a + have))-$b" "$URL" >> "$f" || sleep 5
       done
       have=$(stat -f %z "$f" 2>/dev/null || stat -c %s "$f")
       [ "$have" -eq "$want" ] || { echo "segment $i incomplete: $have of $want" >&2; exit 1; }
