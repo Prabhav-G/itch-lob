@@ -1,0 +1,6 @@
+Planted bugs in cpp/include/lob/research/ofi.hpp vs build/debug/test_ofi (1.2 s between edit and build); 2026-12-01
+bid term uses > instead of >=                 => caught (Ofi.InvalidQuotesCountButAddNothing)
+ask-level-gone term uses the new ask size     => caught (Ofi.EventFormulaOnEachKindOfChange)
+bucket [t-1,t) instead of (t-1,t]             => caught (Ofi.GridBucketsStatesAndDepth)
+state at t excludes a message exactly at t    => caught (Ofi.GridBucketsStatesAndDepth)
+event with an invalid prior quote counted     => caught (Ofi.InvalidQuotesCountButAddNothing)

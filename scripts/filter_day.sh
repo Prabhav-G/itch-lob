@@ -21,11 +21,16 @@ OUT=data/derived/$DAY-m5.bin
 LOG=results/raw/m5-data/$DAY
 mkdir -p "$LOG" data/derived
 SYMS=$(tail -n +2 config/m5_tickers.csv | cut -d, -f1 | paste -sd, -)
-for b in itch_filter book_topn itch_stats; do
+for b in itch_filter book_topn itch_stats ofi_grid; do
   [ -x build/release/$b ] || { echo "build first: cmake --build --preset release" >&2; exit 1; }
 done
 
 [ -f "$RAW" ] && [ -f "$LOG/download.txt" ] || scripts/download_itch.sh "$NAME" | tee "$LOG/download.txt"
+# the server's size must match what we have (a cut-off download can't pass)
+SERVER=$(curl -sIL "https://emi.nasdaq.com/ITCH/Nasdaq%20ITCH/$NAME" | grep -i '^content-length' | tail -1 | tr -d '\r' | awk '{print $2}')
+HAVE=$(stat -f %z "$RAW")
+echo "server_size=$SERVER local_size=$HAVE" | tee "$LOG/size_check.txt"
+[ "$SERVER" = "$HAVE" ] || { echo "size mismatch" >&2; exit 1; }
 build/release/itch_filter "$RAW" --symbols "$SYMS" --out "$OUT" | tee "$LOG/filter.txt"
 build/release/itch_stats "$OUT" > "$LOG/filtered_stats.txt"
 grep -q "status: 0" "$LOG/filtered_stats.txt"
@@ -52,4 +57,8 @@ M=results/raw/m5-data/manifest.csv
 echo "$NAME,$SIZE,$SHA,$(basename "$OUT"),$FSIZE,$FSHA,$SYMS,$(date -u +%FT%TZ)" >> $M
 rm -f "$LOG/full_topn.json"  # large; the filtered symbols' chains are in filtered_topn.json and matched
 if [ "$KEEP" != "--keep" ]; then rm -f "$RAW"; echo "deleted $RAW"; fi
+# per-second quotes and OFI (C++), checked row by row against the Python reference
+build/release/ofi_grid "$OUT" --symbols "$SYMS" --csv "data/derived/$DAY-ofi.csv" | tee "$LOG/ofi_grid.txt"
+(cd python && uv run python -m lobref.ofi_ref "../$OUT" "../data/derived/$DAY-ofi.csv" --symbols "$SYMS") | tee "$LOG/ofi_crosscheck.txt"
+grep -q "mismatches=0" "$LOG/ofi_crosscheck.txt"
 echo "DONE $DAY"
