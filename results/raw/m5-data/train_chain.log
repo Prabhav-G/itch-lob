@@ -1,0 +1,24 @@
+S120825 already done
+S120925 already done
+S121025 already done
+=== S121125 23:20:10
+size_bytes: 10471034001
+sha256: de9058d8c600a6510ce087a000cdd3f513197688b7c8ebcc0c7baad9a6796c17
+server_size=10471034001 local_size=10471034001
+itch_filter: 775074451 frames read, 70011664 kept (2229634466 bytes); symbols: AAPL=26 AVGO=869 GOOGL=4688 IWM=5801 META=6852 NVDA=7720 QQQ=8869 SPY=10141 TSLA=10848
+symbols=9 chains_equal=9 differ=[] filtered_anomalies=0
+deleted data/raw/S121125-v50.txt.gz
+ofi_grid: 70011664 messages, 9 symbols, 23400 seconds each, 26427161 quote-change events in the grid (0 with an invalid quote), out_of_order=0 -> data/derived/S121125-ofi.csv
+rows compared=210600 cpp_rows=210600 mismatches=0 ref_book_anomalies=0 quote_changes={'AAPL': 826916, 'AVGO': 445788, 'GOOGL': 1983622, 'IWM': 3753048, 'META': 172172, 'NVDA': 4858465, 'QQQ': 6287227, 'SPY': 7089984, 'TSLA': 2001884}
+DONE S121125
+=== S121225 23:41:08
+size_bytes: 12551644054
+sha256: 46f42fb12f0e659814416713c4e22985dba1b062b0c13097ea9b5b003d612798
+server_size=12551644054 local_size=12551644054
+itch_filter: 923744247 frames read, 98794938 kept (3161292370 bytes); symbols: AAPL=26 AVGO=870 GOOGL=4690 IWM=5800 META=6851 NVDA=7718 QQQ=8866 SPY=10138 TSLA=10845
+symbols=9 chains_equal=9 differ=[] filtered_anomalies=0
+deleted data/raw/S121225-v50.txt.gz
+ofi_grid: 98794938 messages, 9 symbols, 23400 seconds each, 37676198 quote-change events in the grid (0 with an invalid quote), out_of_order=0 -> data/derived/S121225-ofi.csv
+rows compared=210600 cpp_rows=210600 mismatches=0 ref_book_anomalies=0 quote_changes={'AAPL': 916429, 'AVGO': 1156183, 'GOOGL': 3359329, 'IWM': 5356179, 'META': 177076, 'NVDA': 7151970, 'QQQ': 7223509, 'SPY': 10371410, 'TSLA': 2775702}
+DONE S121225
+ALL TRAIN DAYS DONE 01:19:23

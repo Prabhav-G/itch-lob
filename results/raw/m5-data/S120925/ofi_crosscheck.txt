@@ -1,0 +1,1 @@
+rows compared=210600 cpp_rows=210600 mismatches=0 ref_book_anomalies=0 quote_changes={'AAPL': 581249, 'AVGO': 287368, 'GOOGL': 1379479, 'IWM': 2003989, 'META': 145119, 'NVDA': 2950144, 'QQQ': 4198389, 'SPY': 4108098, 'TSLA': 1813665}

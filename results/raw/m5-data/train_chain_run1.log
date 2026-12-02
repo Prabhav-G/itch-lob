@@ -1,0 +1,31 @@
+=== S120825 16:29:59
+size_bytes: 8775891119
+sha256: 3e3d43c0c827b3d589eee64631b5e5401a39f9c922f29b18bad4a055eb922aa0
+server_size=8775891119 local_size=8775891119
+itch_filter: 650338709 frames read, 54215892 kept (1732386455 bytes); symbols: AAPL=24 AVGO=870 GOOGL=4674 IWM=5785 META=6832 NVDA=7696 QQQ=8843 SPY=10111 TSLA=10815
+symbols=9 chains_equal=9 differ=[] filtered_anomalies=0
+deleted data/raw/S120825-v50.txt.gz
+ofi_grid: 54215892 messages, 9 symbols, 23400 seconds each, 20117968 quote-change events in the grid (0 with an invalid quote), out_of_order=0 -> data/derived/S120825-ofi.csv
+rows compared=210600 cpp_rows=210600 mismatches=0 ref_book_anomalies=0 quote_changes={'AAPL': 666889, 'AVGO': 391574, 'GOOGL': 1548162, 'IWM': 2430063, 'META': 152390, 'NVDA': 4691040, 'QQQ': 4733981, 'SPY': 4213552, 'TSLA': 1916167}
+DONE S120825
+=== S120925 17:11:03
+size_bytes: 7929915419
+sha256: b6bf2f5dbd87445e37a58951c6119908ef0ea559ca373be80a0346ab73e14d66
+server_size=7929915419 local_size=7929915419
+itch_filter: 589560010 frames read, 44050794 kept (1398347051 bytes); symbols: AAPL=24 AVGO=870 GOOGL=4679 IWM=5790 META=6838 NVDA=7705 QQQ=8852 SPY=10119 TSLA=10823
+symbols=9 chains_equal=9 differ=[] filtered_anomalies=0
+deleted data/raw/S120925-v50.txt.gz
+ofi_grid: 44050794 messages, 9 symbols, 23400 seconds each, 16790141 quote-change events in the grid (0 with an invalid quote), out_of_order=0 -> data/derived/S120925-ofi.csv
+rows compared=210600 cpp_rows=210600 mismatches=0 ref_book_anomalies=0 quote_changes={'AAPL': 581249, 'AVGO': 287368, 'GOOGL': 1379479, 'IWM': 2003989, 'META': 145119, 'NVDA': 2950144, 'QQQ': 4198389, 'SPY': 4108098, 'TSLA': 1813665}
+DONE S120925
+=== S121025 17:41:17
+size_bytes: 11557662295
+sha256: 5a64714a79df1b5ea987b66e12d70005beeefe1cf6cea8c151d1adc842275741
+server_size=11557662295 local_size=11557662295
+itch_filter: 846781990 frames read, 74307733 kept (2389932785 bytes); symbols: AAPL=25 AVGO=868 GOOGL=4680 IWM=5792 META=6840 NVDA=7708 QQQ=8855 SPY=10120 TSLA=10825
+symbols=9 chains_equal=9 differ=[] filtered_anomalies=0
+deleted data/raw/S121025-v50.txt.gz
+ofi_grid: 74307733 messages, 9 symbols, 23400 seconds each, 26175131 quote-change events in the grid (0 with an invalid quote), out_of_order=0 -> data/derived/S121025-ofi.csv
+rows compared=210600 cpp_rows=210600 mismatches=0 ref_book_anomalies=0 quote_changes={'AAPL': 685390, 'AVGO': 305649, 'GOOGL': 2205934, 'IWM': 4275715, 'META': 180528, 'NVDA': 4486396, 'QQQ': 5575038, 'SPY': 7014596, 'TSLA': 2158918}
+DONE S121025
+=== S121125 18:30:54

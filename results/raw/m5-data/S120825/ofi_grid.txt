@@ -1,0 +1,1 @@
+ofi_grid: 54215892 messages, 9 symbols, 23400 seconds each, 20117968 quote-change events in the grid (0 with an invalid quote), out_of_order=0 -> data/derived/S120825-ofi.csv
