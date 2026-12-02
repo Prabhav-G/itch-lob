@@ -31,10 +31,15 @@ else
       # writing to stdout, cannot discard what it already appended. Each try
       # here resumes from the bytes actually on disk instead. A transfer below
       # 10 KB/s for 2 minutes (e.g. a connection dead after sleep) is aborted and resumed.
-      for try in $(seq 1 30); do
+      # Give up only after 40 consecutive tries that add no bytes (15 s apart,
+      # about 10 minutes without progress, e.g. no network after a sleep).
+      stuck=0; last=-1
+      while [ $stuck -lt 40 ]; do
         have=$( [ -f "$f" ] && (stat -f %z "$f" 2>/dev/null || stat -c %s "$f") || echo 0)
         [ "$have" -ge "$want" ] && break
-        curl -sf --connect-timeout 30 --speed-limit 10240 --speed-time 120 -r "$((a + have))-$b" "$URL" >> "$f" || sleep 5
+        if [ "$have" -gt "$last" ]; then stuck=0; else stuck=$((stuck + 1)); fi
+        last=$have
+        curl -sf --connect-timeout 30 --speed-limit 10240 --speed-time 120 -r "$((a + have))-$b" "$URL" >> "$f" || sleep 15
       done
       have=$(stat -f %z "$f" 2>/dev/null || stat -c %s "$f")
       [ "$have" -eq "$want" ] || { echo "segment $i incomplete: $have of $want" >&2; exit 1; }
