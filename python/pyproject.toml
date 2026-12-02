@@ -3,7 +3,9 @@ name = "lobref"
 version = "0.1.0"
 description = "Reference decoders and verification tools for the C++ ITCH order book"
 requires-python = ">=3.11"
-dependencies = []
+dependencies = [
+    "numpy>=2.4.6",
+]
 
 [dependency-groups]
 dev = ["pytest>=8"]

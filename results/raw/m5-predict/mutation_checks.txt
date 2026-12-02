@@ -1,0 +1,10 @@
+CAUGHT: benchmark = test-sample mean
+CAUGHT: lookback off by one
+CAUGHT: target horizon off by one
+CAUGHT: ties not averaged
+CAUGHT: hit rate counts y == 0
+CAUGHT: blocks ignore day offset
+CAUGHT: pooled R2 = mean of ratios
+CAUGHT: choose keeps the lowest R2
+CAUGHT: sample excludes the last t
+9/9 planted bugs caught
