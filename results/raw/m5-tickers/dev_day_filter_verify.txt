@@ -1,0 +1,1 @@
+filtered dev day: 9 symbols, chains equal to full-day M3 chains (results/raw/m3-20261129-223126/cpp_vec.json): 9; anomalies {'bad_side': '0', 'duplicate_ref': '0', 'over_cancel': '0', 'over_execute': '0', 'unknown_ref': '0'}

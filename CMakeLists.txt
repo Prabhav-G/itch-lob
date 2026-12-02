@@ -58,6 +58,12 @@ target_link_libraries(oms_demo PRIVATE lob)
 add_executable(exec_run cpp/apps/exec_run.cpp)
 target_link_libraries(exec_run PRIVATE lob)
 
+add_executable(ticker_stats cpp/apps/ticker_stats.cpp)
+target_link_libraries(ticker_stats PRIVATE lob)
+
+add_executable(itch_filter cpp/apps/itch_filter.cpp)
+target_link_libraries(itch_filter PRIVATE lob)
+
 # ---- fuzzing ----
 # Random-input drivers build everywhere (and run as tests). With
 # -DLOB_FUZZ=ON and clang, the same targets also build as coverage-guided

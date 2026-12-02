@@ -1,0 +1,1 @@
+itch_filter: 353357889 frames read, 24799019 kept (794576300 bytes); 9 symbols + 7 locate-0 frames (6 S, 1 V)
