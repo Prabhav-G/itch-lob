@@ -386,14 +386,17 @@ TEST(Vwap, TargetFollowsTheCurveOverTheWindow) {
   // window [100, 900]: F(100) = 0.1, F(900) = 1.0, target = 1000 * (F(t) - 0.1) / 0.9
   auto r = run(book(), prm, {buy(1000, 100, 900)});
   const auto sends = r.recs(AuditEvent::kNewSent);
-  const std::vector<std::pair<uint64_t, uint32_t>> want = {{300, 333}, {400, 111}, {600, 111}, {700, 222}, {800, 111}};
+  // at each check, the target through the next check (capped at the deadline)
+  const std::vector<std::pair<uint64_t, uint32_t>> want = {{200, 333}, {300, 111}, {500, 111},
+                                                            {600, 222}, {700, 111}, {800, 112}};
   ASSERT_EQ(sends.size(), want.size());
   for (size_t k = 0; k < want.size(); ++k) {
     EXPECT_EQ(sends[k].time, want[k].first) << "send " << k;
     EXPECT_EQ(sends[k].qty, want[k].second) << "send " << k;
     EXPECT_EQ(sends[k].price, kAsk);
   }
-  EXPECT_EQ(r.res().filled, 888u) << "F(800) = 0.9: 888 by the last check; the rest is the deadline cleanup's";
+  EXPECT_EQ(r.res().filled, 1000u) << "the last check (800) targets F(900) = 1: all of it before the deadline";
+  EXPECT_EQ(r.res().filled_at_deadline, 1000u);
 }
 
 TEST(Vwap, ChildrenInFlightCountTowardTheTarget) {
@@ -407,13 +410,15 @@ TEST(Vwap, ChildrenInFlightCountTowardTheTarget) {
   prm.curves = curve10();
   auto r = run(book(), prm, {buy(1000, 100, 900)}, Config{150, 150, FillModel::kQueue});
   const auto sends = r.recs(AuditEvent::kNewSent);
-  const std::vector<std::pair<uint64_t, uint32_t>> want = {{300, 333}, {400, 111}, {600, 111}, {700, 222}, {800, 111}};
+  // at each check, the target through the next check (capped at the deadline)
+  const std::vector<std::pair<uint64_t, uint32_t>> want = {{200, 333}, {300, 111}, {500, 111},
+                                                            {600, 222}, {700, 111}, {800, 112}};
   ASSERT_EQ(sends.size(), want.size());
   for (size_t k = 0; k < want.size(); ++k) {
     EXPECT_EQ(sends[k].time, want[k].first) << "send " << k;
     EXPECT_EQ(sends[k].qty, want[k].second) << "send " << k;
   }
-  EXPECT_EQ(r.res().filled, 888u);
+  EXPECT_EQ(r.res().filled, 1000u);
 }
 
 TEST(Vwap, InterpolatesBetweenBinEdgesAndSellsMirror) {
@@ -423,13 +428,14 @@ TEST(Vwap, InterpolatesBetweenBinEdgesAndSellsMirror) {
   prm.check_ns = 50;
   prm.cleanup = false;
   prm.curves = curve10();
-  // window [250, 450]: F(250) = 0.25, F(450) = 0.5; at 300: (0.4 - 0.25) / 0.25 = 0.6; at 350: 0.8; at 400: 1.0
+  // window [250, 450]: F(250) = 0.25, F(450) = 0.5. Check at 250 targets F(300) = 0.4: (0.4 - 0.25) / 0.25 = 0.6;
+  // at 300, F(350) = 0.45: 0.8; at 350, F(400) = 0.5: 1.0; at 400, F(450) = 0.5: nothing more
   auto r = run(book(), prm, {sell(100, 250, 450)});
   const auto sends = r.recs(AuditEvent::kNewSent);
   ASSERT_EQ(sends.size(), 3u);
-  EXPECT_EQ(sends[0].time, 300u);  EXPECT_EQ(sends[0].qty, 60u);
-  EXPECT_EQ(sends[1].time, 350u);  EXPECT_EQ(sends[1].qty, 20u);
-  EXPECT_EQ(sends[2].time, 400u);  EXPECT_EQ(sends[2].qty, 20u);
+  EXPECT_EQ(sends[0].time, 250u);  EXPECT_EQ(sends[0].qty, 60u);
+  EXPECT_EQ(sends[1].time, 300u);  EXPECT_EQ(sends[1].qty, 20u);
+  EXPECT_EQ(sends[2].time, 350u);  EXPECT_EQ(sends[2].qty, 20u);
   EXPECT_EQ(sends[0].side, 1) << "sell";
   EXPECT_EQ(sends[0].price, kBid) << "IOC at the far touch (the bid)";
   EXPECT_EQ(r.res().filled, 100u);

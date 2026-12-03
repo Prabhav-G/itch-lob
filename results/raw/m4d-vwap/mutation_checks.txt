@@ -1,0 +1,9 @@
+caught: start of the window not subtracted
+caught: not normalised by the window's volume
+caught: no interpolation within a bin
+caught: flat window not skipped
+caught: in-flight children not counted
+caught: curve value before t0 wrong
+caught: no curve check at start
+caught: no look-ahead to the next check
+caught: looks two checks ahead

@@ -24,9 +24,12 @@
 //         urgency 1 tracks the schedule; urgency 0 never crosses before the end.
 //   VWAP  follows a historical intraday volume curve F (cumulative share of a
 //         day's volume by time of day, estimated from OTHER days, never the
-//         day being traded): every check interval the target is
-//         qty * (F(now) - F(start)) / (F(end) - F(start)), capped at qty; the
-//         shortfall goes out as an aggressive IOC. F is linear within a bin.
+//         day being traded): at each check the target is the curve's share of
+//         the window's volume up to the NEXT check (as TWAP sends each slice at
+//         its start), qty * (F(min(now + check, end)) - F(start)) / (F(end) - F(start)),
+//         capped at qty; the shortfall goes out as an aggressive IOC. So the
+//         last check targets the whole parent before the deadline. F is linear
+//         within a bin.
 //         A parent without a curve for its symbol, or whose window has no
 //         historical volume, is skipped (reported, never silently traded as TWAP).
 //
@@ -357,7 +360,8 @@ class Runner : public oms::Algo {
       case Kind::kVwap: {
         const VolumeCurve& c = *curve(i);
         const double f0 = c.at(pr.p.start_ns);
-        const double frac = (c.at(now) - f0) / (c.at(pr.p.end_ns) - f0);
+        const uint64_t upto = std::min(now + prm_.check_ns, pr.p.end_ns);  // through the next check
+        const double frac = (c.at(upto) - f0) / (c.at(pr.p.end_ns) - f0);
         // (+1e-9 as in POV, so exact products don't floor one share short)
         uint64_t target = static_cast<uint64_t>(std::floor(static_cast<double>(pr.p.qty) * frac + 1e-9));
         if (target > pr.p.qty) target = pr.p.qty;
