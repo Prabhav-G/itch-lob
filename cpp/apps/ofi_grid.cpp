@@ -3,6 +3,11 @@
 // research/prereg/EVAL_PLAN.md section 2).
 //
 //   ofi_grid <file|.gz> --symbols SPY,NVDA,... --csv out.csv [--first-s N] [--last-s N]
+//            [--spread out.csv]
+//
+// --spread writes, per symbol, the time-weighted mean spread in ticks over the
+// rows t in (09:45:00, 15:45:00] (valid quote time only; EVAL_PLAN sections 1 and 5):
+//   symbol,spread_ticks,valid_s
 //
 // Default grid: whole seconds 09:30:01 .. 16:00:00 (rows cover (t-1 s, t]).
 // One CSV row per symbol per second:
@@ -60,11 +65,12 @@ struct Handler {
 }  // namespace
 
 int main(int argc, char** argv) {
-  std::string path, csv, syms;
+  std::string path, csv, syms, spread_csv;
   uint64_t first_s = 34201, last_s = 57600;
   for (int i = 1; i < argc; ++i) {
     if (std::strcmp(argv[i], "--symbols") == 0 && i + 1 < argc) syms = argv[++i];
     else if (std::strcmp(argv[i], "--csv") == 0 && i + 1 < argc) csv = argv[++i];
+    else if (std::strcmp(argv[i], "--spread") == 0 && i + 1 < argc) spread_csv = argv[++i];
     else if (std::strcmp(argv[i], "--first-s") == 0 && i + 1 < argc) first_s = std::stoull(argv[++i]);
     else if (std::strcmp(argv[i], "--last-s") == 0 && i + 1 < argc) last_s = std::stoull(argv[++i]);
     else path = argv[i];
@@ -113,6 +119,23 @@ int main(int argc, char** argv) {
     }
   }
   std::fclose(f);
+  if (!spread_csv.empty()) {
+    constexpr uint64_t kFrom = 9 * 3600 + 45 * 60, kTo = 15 * 3600 + 45 * 60;  // rows (kFrom, kTo]
+    if (first_s > kFrom + 1 || last_s < kTo) { std::fprintf(stderr, "ERROR: grid does not cover the window\n"); return 1; }
+    std::FILE* g = std::fopen(spread_csv.c_str(), "w");
+    if (!g) { std::perror("fopen"); return 1; }
+    std::fprintf(g, "symbol,spread_ticks,valid_s\n");
+    for (size_t k = 0; k < h->names.size(); ++k) {
+      double sp = 0, valid = 0;
+      for (uint64_t t = kFrom + 1; t <= kTo; ++t) {
+        const auto& x = h->grids[k]->rows()[t - first_s];
+        sp += x.spread_ns;
+        valid += static_cast<double>(x.valid_ns);
+      }
+      std::fprintf(g, "%s,%.17g,%.9f\n", h->names[k].c_str(), valid > 0 ? sp / valid / 100.0 : 0.0, valid / 1e9);
+    }
+    std::fclose(g);
+  }
   std::printf("ofi_grid: %llu messages, %zu symbols, %llu seconds each, %llu quote-change events in the grid "
               "(%llu with an invalid quote), out_of_order=%llu -> %s\n",
               (unsigned long long)r.messages, h->names.size(), (unsigned long long)(last_s - first_s + 1),

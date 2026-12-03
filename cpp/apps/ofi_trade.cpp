@@ -3,7 +3,10 @@
 //
 //   ofi_trade <itch file> --signals <csv> --theta T [--exit aggressive|passive]
 //             [--model queue|tradethrough|touch] [--lat-in NS] [--lat-md NS]
-//             [--trades out.csv] [--audit out.bin]
+//             [--trades out.csv] [--audit out.bin] [--hold-ns NS]
+//
+// --hold-ns changes the hold (default 10 s, measured from the decision time);
+// used only for the audit's sensitivity check.
 //
 // signals csv: symbol,t,yhat,c  (t in whole seconds since midnight; yhat and c in ticks)
 // The OMS position limit is set to the trade size, so it enforces "at most
@@ -77,6 +80,7 @@ int main(int argc, char** argv) {
     else if (a == "--lat-md") lat_md = std::stoull(next());
     else if (a == "--trades") trades_path = next();
     else if (a == "--audit") audit_path = next();
+    else if (a == "--hold-ns") prm.hold_ns = std::stoull(next());
     else if (!a.empty() && a[0] == '-') { std::fprintf(stderr, "unknown option %s\n", a.c_str()); return 2; }
     else path = a;
   }
@@ -138,9 +142,9 @@ int main(int argc, char** argv) {
     open += t.status != TStatus::kDone && t.status != TStatus::kNoFill && t.status != TStatus::kRejected;
   }
   const auto& os = oms->stats();
-  std::printf("file=%s signals=%s theta=%.3f exit=%s model=%s lat_in_ns=%llu lat_md_ns=%llu\n", path.c_str(),
-              signals.c_str(), prm.theta, exit_kind.c_str(), model.c_str(), (unsigned long long)lat_in,
-              (unsigned long long)lat_md);
+  std::printf("file=%s signals=%s theta=%.3f exit=%s model=%s lat_in_ns=%llu lat_md_ns=%llu hold_ns=%llu\n",
+              path.c_str(), signals.c_str(), prm.theta, exit_kind.c_str(), model.c_str(), (unsigned long long)lat_in,
+              (unsigned long long)lat_md, (unsigned long long)prm.hold_ns);
   std::printf("messages=%llu wall_s=%.2f book_hash=%016llx\n", (unsigned long long)r.messages, secs,
               (unsigned long long)sim->book_hash());
   std::printf("candidates=%llu below_threshold=%llu signals=%llu skipped_busy=%llu skipped_no_market=%llu "

@@ -40,12 +40,15 @@ inline int64_t ofi_event(const Quote& p, const Quote& c) {
 //   invalid   of those, with an invalid quote before or after (e = 0)
 //   depth_ns  integral of (qb + qa) / 2 over the valid time in (t-1 s, t]
 //   valid_ns  ns of valid quote in (t-1 s, t]
+//   spread_ns integral of (ask - bid) (ITCH price units) over the valid time in (t-1 s, t]
+//             (time-weighted spread for the strategy's cost c, EVAL_PLAN section 5; not in the CSV)
 struct GridRow {
   Quote q;
   int64_t ofi = 0;
   uint32_t events = 0, invalid = 0;
   double depth_ns = 0;
   uint64_t valid_ns = 0;
+  double spread_ns = 0;
 };
 
 class Grid {
@@ -89,6 +92,7 @@ class Grid {
         r.valid_ns += dt;
         r.depth_ns += (static_cast<double>(cur_.bid_sh) + static_cast<double>(cur_.ask_sh)) / 2.0 *
                       static_cast<double>(dt);
+        r.spread_ns += static_cast<double>(cur_.ask_px - cur_.bid_px) * static_cast<double>(dt);
       }
       last_ts_ = end;
     }

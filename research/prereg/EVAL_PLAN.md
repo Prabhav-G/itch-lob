@@ -129,4 +129,10 @@ CIs come from the same 5-minute block bootstrap, with trades assigned to blocks 
 
 ## Deviations
 
-(none yet)
+**2026-12-02, found in the audit after the single test run (no reported result changes; the test results in RESULTS_LOG R-066 and R-067 stand as run):**
+
+1. **Spread in the cost c (section 5).** The code took the train-day mean spread as the average of the quoted spread at each grid second, which approximates the time-weighted mean rather than computing it exactly. The exact time-weighted means, measured afterwards with `ofi_grid --spread`, put c within 0.42% of the values used (largest gap QQQ, −0.0084 ticks). With the exact c the signal sets are identical at every θ on the validation day and on both test days (`results/raw/m5-audit/spread/impact.txt`), so neither the θ choice nor any trade changes.
+2. **Hold time (section 5).** The plan says the exit comes 10 s after entry. The code starts the 10 s timer at the decision time, so at 1 ms latency the exit is sent 10 s − 1 ms after the entry reaches the exchange. Rerunning the primary configuration with the timer at 10 s + 1 ms gives the same 4 trades and the same net P&L to the cent (`results/raw/m5-audit/hold/`).
+
+Both checks reran the test days only to confirm that these details don't change the reported numbers. Nothing was chosen from them.
+

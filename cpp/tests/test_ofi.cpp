@@ -49,6 +49,10 @@ TEST(Ofi, GridBucketsStatesAndDepth) {
   EXPECT_EQ(r[2].valid_ns, S);
   EXPECT_DOUBLE_EQ(r[2].depth_ns, 25.0 * 2.5e8 + 17.5 * 7.5e8);
   EXPECT_DOUBLE_EQ(r[3].depth_ns, 17.5 * 1e9);
+  // spread: a and b are 2 wide, c is 1 wide
+  EXPECT_DOUBLE_EQ(r[0].spread_ns, 2.0 * 1e9);
+  EXPECT_DOUBLE_EQ(r[2].spread_ns, 2.0 * 2.5e8 + 1.0 * 7.5e8);
+  EXPECT_DOUBLE_EQ(r[3].spread_ns, 1.0 * 1e9);
 }
 
 TEST(Ofi, InvalidQuotesCountButAddNothing) {
@@ -62,4 +66,5 @@ TEST(Ofi, InvalidQuotesCountButAddNothing) {
   EXPECT_EQ(g.rows()[0].invalid, 3u);
   EXPECT_EQ(g.rows()[0].ofi, 2);
   EXPECT_EQ(g.rows()[0].valid_ns, S / 2 - 1u) << "the locked nanosecond is not valid time";
+  EXPECT_DOUBLE_EQ(g.rows()[0].spread_ns, 2.0 * (S / 2 - 1)) << "no spread credited while locked";
 }

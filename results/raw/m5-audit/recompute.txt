@@ -1,0 +1,27 @@
+D: AAPL=176.585 AVGO=94.141 GOOGL=85.407 IWM=627.856 META=57.848 NVDA=336.350 QQQ=471.654 SPY=428.018 TSLA=103.751
+validation (fit on train): pooled OOS R2 by (h, w)
+  h= 1 w= 1 R2=0.000366 IC=0.0246 hit=0.5094 n=194400
+  h= 1 w= 5 R2=0.000067 IC=0.0137 hit=0.5066 n=194400
+  h= 1 w=10 R2=-0.000005 IC=0.0111 hit=0.5049 n=194400
+  h= 1 w=30 R2=-0.000003 IC=0.0128 hit=0.5053 n=194400
+  h= 1 w=60 R2=0.000017 IC=0.0124 hit=0.5045 n=194400
+  -> h=1 chosen w=1
+  h=10 w= 1 R2=-0.000039 IC=0.0100 hit=0.5016 n=194319
+  h=10 w= 5 R2=-0.000261 IC=0.0024 hit=0.5004 n=194319
+  h=10 w=10 R2=-0.000205 IC=-0.0019 hit=0.4976 n=194319
+  h=10 w=30 R2=-0.000181 IC=-0.0002 hit=0.4976 n=194319
+  h=10 w=60 R2=-0.000135 IC=-0.0048 hit=0.4980 n=194319
+  -> h=10 chosen w=1
+  h=60 w= 1 R2=0.000032 IC=0.0110 hit=0.4949 n=193869
+  h=60 w= 5 R2=-0.000032 IC=0.0062 hit=0.4952 n=193869
+  h=60 w=10 R2=-0.000235 IC=0.0017 hit=0.4956 n=193869
+  h=60 w=30 R2=-0.000551 IC=0.0022 hit=0.4975 n=193869
+  h=60 w=60 R2=-0.000142 IC=0.0039 hit=0.4990 n=193869
+  -> h=60 chosen w=1
+test (fit on train + validation, w = 1 at every horizon as in CHOICES.md)
+  h= 1 pooled R2=-0.000045 IC=0.0131 hit=0.5037 n=388800
+  h=10 pooled R2=-0.000114 IC=0.0025 hit=0.5017 n=388638
+  h=60 pooled R2=0.000009 IC=-0.0029 hit=0.4964 n=387738
+c (per-second sampled spread + 0.6): AAPL=2.82026 AVGO=9.44545 GOOGL=3.18069 IWM=1.64047 META=15.09781 NVDA=1.67615 QQQ=2.01681 SPY=1.67263 TSLA=5.82606
+signals S121725: recomputed 55, saved 55, equal=True, above theta=2: 4
+signals S121825: recomputed 47, saved 47, equal=True, above theta=2: 0
