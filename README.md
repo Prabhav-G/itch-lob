@@ -1,13 +1,64 @@
-# itch-lob: Nasdaq ITCH 5.0 parser and order book
+# itch-lob: Nasdaq ITCH 5.0 parser, order book, execution simulator and order-flow research
 
-A C++20 parser for Nasdaq TotalView-ITCH 5.0 (the binary message-by-message market data feed) and an order-level limit order book rebuilt from it for every symbol. Both are verified on a full trading day of real Nasdaq data and benchmarked on stated hardware.
+A C++20 system built on real Nasdaq TotalView-ITCH 5.0 data (the binary message-by-message feed). It covers:
+- **Parser and order book:** decode the feed and rebuild every symbol's order book.
+- **Execution:** replay the day through a price-time matching engine and an event-driven simulator, which places strategy orders in the real queues. Orders pass through an order management system with pre-trade risk checks and an audit log.
+- **Execution algorithms:** TWAP, POV, passive-then-aggressive and VWAP, with a transaction cost analysis of each.
+- **Research:** a pre-registered test of whether order-flow imbalance predicts short-horizon price moves, including trading it net of costs.
 
-Done so far: the parser and the order book, each checked against an independently written Python implementation on a full trading day, with four book designs compared head to head and fuzzing under sanitizers; a price-time matching engine; an event-driven execution simulator that replays the real day with exact queue positions; and an order management system with pre-trade risk checks and a binary audit log. Execution algorithms (TWAP, POV, passive-then-aggressive, VWAP) run on saved sets of parent orders, and a transaction cost analysis rebuilds their costs from the audit log with bootstrap confidence intervals. A pre-registered study of order-flow imbalance (M5) tests whether it predicts short-horizon price moves and trades it through the simulator net of costs: it doesn't predict them, and the strategy loses money. Still to come: the final writeup (M6). See [PLAN.md](PLAN.md).
+Each part is checked against an independently written reference, and every number is logged with the command that produced it ([RESULTS_LOG.md](RESULTS_LOG.md)). Negative results are reported as measured.
 
-## Results (dev day: Nasdaq ITCH file `S112825-v50`, Fri 2025-11-28, half trading day)
+## Key results
+
+| | Result | Log |
+|---|---|---|
+| Parser | 353.4M messages of a real day decoded, **exact match** with an independent Python decoder; **119.8–121.9 M msg/s** full decode in memory (two runs) | R-017, R-021, R-072 |
+| Order book | **exact match** with an independent Python reference book (top 5 levels, after every one of 343.4M book updates, 12,056 symbols); **137.8–160.4 ns/msg**, 2.5–2.6× faster than an STL baseline (two runs) | R-024, R-030, R-072 |
+| Matching engine | identical to a naive reference matcher on 160K operations and 100K fuzzed streams; 40.2–40.9 ns/op | R-034, R-035, R-037, R-072 |
+| Execution simulator | strategy orders get real queue positions; the replayed book is unchanged by them; reruns byte-identical | R-040, R-045 |
+| Execution algorithms + TCA | 4 algorithms × 3 fill models × 2 latencies on a full day; every fill rebuilt from the audit log by a separate checker. No paired comparison of total cost between algorithms excludes 0 at 95%, on either day | R-054, R-070 |
+| OFI research | OFI explains **R² 0.49** of the same 10 s price change, but **−0.0001 [−0.0003, 0.0001]** of the next 10 s out of sample (pre-registered primary test: not predictive); the threshold strategy loses money after costs | R-061, R-066, R-067 |
+
+![OFI: same interval vs next interval](docs/figures/ofi_same_vs_next.png)
+
+## Architecture
+
+```mermaid
+flowchart LR
+  F[ITCH 5.0 file<br/>.gz or raw] --> P[parser<br/>zero-copy, strict]
+  P --> B[order book<br/>4 designs, one ITCH core]
+  P --> X[itch_filter<br/>9 research tickers]
+  B --> S[execution simulator<br/>real queues, fill models, latency]
+  S <--> O[OMS<br/>state machine, risk checks, audit log]
+  O <--> A[execution algos<br/>TWAP, POV, PA, VWAP]
+  O <--> R[OFI strategy]
+  X --> G[ofi_grid<br/>per-second quotes + OFI]
+  G --> Y[Python research<br/>regressions, bootstrap, signals]
+  Y --> R
+  O --> L[(audit log)]
+  L --> T[Python TCA and checks]
+  P -. cross-checked .- PD[Python decoder]
+  B -. cross-checked .- PB[Python reference book]
+  G -. cross-checked .- PG[Python OFI reference]
+```
+
+| Layer | Code |
+|---|---|
+| Parser, input | [lob/itch/parser.hpp](cpp/include/lob/itch/parser.hpp), [lob/io/input.hpp](cpp/include/lob/io/input.hpp) |
+| Order book | [lob/book/order_book.hpp](cpp/include/lob/book/order_book.hpp), [lob/book/fast_book.hpp](cpp/include/lob/book/fast_book.hpp) |
+| Matching engine | [lob/match/engine.hpp](cpp/include/lob/match/engine.hpp) |
+| Simulator | [lob/sim/sim.hpp](cpp/include/lob/sim/sim.hpp) |
+| OMS and risk | [lob/oms/oms.hpp](cpp/include/lob/oms/oms.hpp), [lob/oms/audit_log.hpp](cpp/include/lob/oms/audit_log.hpp) |
+| Execution algorithms | [lob/algo/exec_algos.hpp](cpp/include/lob/algo/exec_algos.hpp) |
+| OFI grid and strategy | [lob/research/ofi.hpp](cpp/include/lob/research/ofi.hpp), [lob/research/ofi_strategy.hpp](cpp/include/lob/research/ofi_strategy.hpp) |
+| Python references, TCA, research | [python/lobref/](python/lobref/) |
+
+Design notes for each layer are in [docs/DESIGN.md](docs/DESIGN.md); how the parser and book are verified is in [docs/VERIFICATION.md](docs/VERIFICATION.md).
+
+## Detailed results
 
 <!-- RESULTS:BEGIN -->
-Every number below cites a row in [RESULTS_LOG.md](RESULTS_LOG.md). The benchmark numbers were produced by `scripts/reproduce_all.sh` from a clean build of commit `5aeb1b5`, and the audit-2 checks (R-027 to R-029) from commit `d846753`. The parser and order book rows were run on AC power; the M4 rows (matching engine, simulator, OMS) were run on battery, which is noted where it matters for timing. Hardware: Apple M3 MacBook Air (fanless), 24 GB RAM, Apple clang 17 `-O3 -mcpu=native` ([docs/HARDWARE.md](docs/HARDWARE.md)).
+Every number below cites a row in [RESULTS_LOG.md](RESULTS_LOG.md). Unless a section says otherwise, it uses the dev day: Nasdaq ITCH file `S112825-v50`, Fri 2025-11-28, a half trading day. The benchmark numbers were produced by `scripts/reproduce_all.sh` from a clean build of commit `5aeb1b5`, and the audit-2 checks (R-027 to R-029) from commit `d846753`. The parser and order book rows were run on AC power; the M4 rows (matching engine, simulator, OMS) were run on battery, which is noted where it matters for timing. The final reproduction (R-072: clean build of `35eda4d`, AC power) gave identical correctness results for everything. Parser and matching-engine timings were within 3%, but the book benchmarks were 12–16% slower than below, for reasons not established (noted at the ablation table). Hardware: Apple M3 MacBook Air (fanless), 24 GB RAM, Apple clang 17 `-O3 -mcpu=native` ([docs/HARDWARE.md](docs/HARDWARE.md)).
 
 ### Parser
 
@@ -50,6 +101,8 @@ In memory, full decoding is 5.2× faster than the fastest way of getting the byt
 | `pool`: pooled intrusive orders | 296.6 | 1.22× | 208 ns | 1,292 ns | 1,750 ns | R-024, R-025 |
 | `open`: + open-addressing order index | 177.9 | 2.04× | 125 ns | 875 ns | **1,208 ns** | R-024, R-025 |
 | `vec`: + sorted-vector price levels | **137.8** | **2.63×** | **83 ns** | 875 ns | 1,833 ns | R-024, R-025 |
+
+**Final reproduction** (R-072, same harness, AC power, laptop charging after an hour of load): std 407.6, pool 327.4, open 197.2, vec **160.4 ns/msg (2.54×)**. That is 12–16% slower than the table, with the same ranking. Latency p50/p99 is unchanged for `vec` (83/875 ns); its p99.9 is 2,000 ns. Run-to-run differences of this size across sessions are a limit of benchmarking on a fanless laptop without core pinning.
 
 ### Matching engine (M4a, synthetic order flow)
 
@@ -115,6 +168,8 @@ VWAP follows a per-ticker intraday volume curve estimated from the 4 earlier day
 
 The first VWAP version targeted the curve at the current time, which left every parent's last second to the post-deadline cleanup (0 of 100 complete by the deadline). It now targets the curve through the next check, the way TWAP sends each slice at its start. Both runs are logged (R-069, R-070).
 
+![Execution algorithm costs](docs/figures/algo_costs.png)
+
 ### Order-flow imbalance research (M5; train 2025-12-08 to 12-12, validation 12-16, test 12-17 and 12-18; 9 tickers)
 
 The plan, the metrics and both decision rules were committed before the validation and test days were downloaded ([EVAL_PLAN.md](research/prereg/EVAL_PLAN.md); the git history shows the order). The test days were used once.
@@ -153,6 +208,12 @@ Summary below. Full details are in [docs/VERIFICATION.md](docs/VERIFICATION.md).
 3. **Unit tests** (GoogleTest, also run under ASan and UBSan): every field of hand-built messages, malformed input, and streaming reassembly.
 4. **Synthetic cross-check.** Random field values for all 23 types, compared C++ vs Python. This also covers types that are rare in real data.
 5. **Sanity checks.** Timestamps must never decrease and stay under 24h. In A, F and P messages, the side field must be B/S and prices must be at most the spec maximum.
+6. **Independent Python reference book** ([ref_book.py](python/lobref/ref_book.py)). Per-symbol hash chains of the top 5 levels after every book-changing message must equal the C++ books' chains. All four C++ book designs must also agree with each other (R-019, R-030).
+7. **Execution stack.**
+   - The matching engine is checked against a naive reference matcher and fuzzed.
+   - The simulator, OMS and algorithms are checked by property tests over random flows and strategies, plus a separately written Python reader that rebuilds every fill and position from the binary audit log (R-044, R-047, R-050, R-052).
+8. **Research data.** Every research day's C++ OFI grid must equal an independent Python grid built on the reference book. The post-test audit recomputes every reported number without the project's analysis code (R-058, R-068).
+9. **Planted bugs.** Each test suite is checked by introducing known bugs and confirming a test fails. The counts are logged with each component.
 
 ## Build and run
 
@@ -164,8 +225,21 @@ cmake --preset asan && cmake --build --preset asan -j && ctest --preset asan
 scripts/download_itch.sh S112825-v50.txt.gz        # ~4.7 GB, from emi.nasdaq.com
 scripts/verify_day.sh data/raw/S112825-v50.txt.gz  # C++ vs Python full-day cross-check
 scripts/run_bench.sh  data/raw/S112825-v50.txt.gz  # parser benchmarks, raw output in results/raw/
-scripts/reproduce_all.sh data/raw/S112825-v50.txt.gz # every result in this README, from a clean build (55 min on HW-1)
+scripts/reproduce_all.sh data/raw/S112825-v50.txt.gz # every dev-day result in this README, from a clean build (~1 h on HW-1)
+
+# M5 research and the full-day algorithm run
+scripts/m5_train_chain.sh                       # 5 train days: download, filter, verify the books, OFI grid + Python cross-check
+scripts/filter_day.sh S121625-v50.txt.gz        # the same for one day (validation, then the 2 test days)
+(cd python && uv run python -m lobref.ofi_research contemporaneous \
+   ../data/derived/S12{08,09,10,11,12}25-ofi.csv --out ../results/raw/m5-contemporaneous)
+scripts/m5_test_run.sh                          # the single test-day run (refuses to run twice)
+python scripts/m5_audit_recompute.py            # independent recomputation (R-068)
+ALGOS="twap pov pa vwap" CURVE=config/vwap_curve_S121225.csv \
+  scripts/run_exec_algos.sh data/derived/S121225-m5.bin config/parents_S121225_s1.csv
+(cd python && uv run --group figures python ../scripts/make_figures.py)   # README figures
 ```
+
+Exact commands for every number are in the "command" column of [RESULTS_LOG.md](RESULTS_LOG.md).
 
 **Freeing disk space.** All bulky market data lives in `data/raw/` and `data/derived/`, and both are gitignored. One script deletes it:
 
@@ -191,9 +265,23 @@ For `framing` and `decode`, the file is read into RAM in 1 GiB chunks, and that 
 
 ## Limitations
 
-- The Python reference comparison covers the top 5 price levels per side (price, shares, order count). Deeper levels and the order of orders within a level are checked C++ against C++ (invariants, property tests, fuzzing).
-- All numbers come from a single fanless laptop (MacBook Air M3), with no core pinning, which macOS doesn't support. Numbers on other machines will differ.
-- Latency percentiles come from a single full-day run per implementation, include ITCH decode and timer overhead, and are quantized to 41.67 ns.
+**Data**
+- Nasdaq data only. The quotes are Nasdaq's displayed best bid and offer, not the consolidated NBBO, and hidden liquidity is invisible except when it executes.
+- The dev day used for the parser, book and M4 benchmarks is a half trading day (the day after Thanksgiving). Full days have 1.7–2.7× as many messages (590M–941M, R-071), and the per-message rates haven't been measured on a full day.
+
+**Verification**
+- The Python reference book is compared on the top 5 price levels per side (price, shares, order count). Deeper levels and the order of orders within a level are checked C++ against C++ (invariants, property tests, fuzzing).
 - Both decoders come from the same reading of the spec, so a misreading the two share would not be caught (see docs/VERIFICATION.md).
-- M5 research: Nasdaq displayed quotes only (not the NBBO), no hidden liquidity, and no market impact from simulated orders. The sample is 5 train, 1 validation and 2 test days from one month, and 9 tickers chosen on one half day. Fees are today's base rates applied to December 2025, with no SEC/FINRA fees or borrow costs.
-- The dev day is a half trading day (the day after Thanksgiving). Its compressed file (4.7 GB) is smaller than those of the full December 2025 days (7.9–12.8 GB), so a full session very likely has more messages. That hasn't been measured yet.
+
+**Benchmarks**
+- All numbers come from one fanless laptop (MacBook Air M3) with no core pinning, which macOS doesn't support. Numbers on other machines will differ.
+- Latency percentiles come from a single full-day run per implementation, include ITCH decode and timer overhead, and are quantized to 41.67 ns.
+
+**Simulation and execution**
+- Simulated orders have no market impact: the replayed market never reacts to them. Aggressive fills are optimistic for large orders, and passive fills depend on the fill model, so every result is reported under three models.
+- Each execution comparison is one day and 100 parent orders. VWAP's curve comes from only 4 earlier days.
+
+**Research (M5)**
+- Small sample: 5 train, 1 validation and 2 test days from one month, and 9 tickers chosen on one half day.
+- The strategy made 4 test trades, so its confidence interval is wide.
+- Fees are today's Nasdaq base rates applied to December 2025, with no SEC or FINRA fees and no borrow cost for shorts.

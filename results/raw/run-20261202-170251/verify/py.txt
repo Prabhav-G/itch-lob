@@ -1,0 +1,6 @@
+framing pass: 51.8s, 8 chunks
+decoded 353357889 messages in 169.1s -> /Users/prabhavgoel/Desktop/Quant_Project/results/raw/run-20261202-170251/verify/py.json
+
+real	2m49.155s
+user	13m36.765s
+sys	0m17.767s

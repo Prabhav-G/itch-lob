@@ -1,0 +1,11 @@
+run=0 secs=0.754718 messages=353357889 bytes=11269366583 Mmsg_per_s=468.198 GB_per_s=14.932 check=25485968493
+run=1 secs=0.700315 messages=353357889 bytes=11269366583 Mmsg_per_s=504.570 GB_per_s=16.092 check=25485968493
+run=2 secs=0.696915 messages=353357889 bytes=11269366583 Mmsg_per_s=507.032 GB_per_s=16.170 check=25485968493
+run=3 secs=0.714227 messages=353357889 bytes=11269366583 Mmsg_per_s=494.742 GB_per_s=15.778 check=25485968493
+run=4 secs=0.707295 messages=353357889 bytes=11269366583 Mmsg_per_s=499.591 GB_per_s=15.933 check=25485968493
+run=5 secs=0.710494 messages=353357889 bytes=11269366583 Mmsg_per_s=497.341 GB_per_s=15.861 check=25485968493
+run=6 secs=0.698307 messages=353357889 bytes=11269366583 Mmsg_per_s=506.021 GB_per_s=16.138 check=25485968493
+run=7 secs=0.697014 messages=353357889 bytes=11269366583 Mmsg_per_s=506.960 GB_per_s=16.168 check=25485968493
+run=8 secs=0.712714 messages=353357889 bytes=11269366583 Mmsg_per_s=495.792 GB_per_s=15.812 check=25485968493
+run=9 secs=0.737570 messages=353357889 bytes=11269366583 Mmsg_per_s=479.084 GB_per_s=15.279 check=25485968493
+SUMMARY mode=framing runs=10 messages=353357889 bytes=11269366583 median_secs=0.708894 min_secs=0.696915 max_secs=0.754718 median_Mmsg_per_s=498.463 min_Mmsg_per_s=468.198 max_Mmsg_per_s=507.032 median_GB_per_s=15.897

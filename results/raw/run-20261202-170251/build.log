@@ -1,0 +1,112 @@
+-- The CXX compiler identification is AppleClang 17.0.0.17000319
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Found ZLIB: /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/lib/libz.tbd (found version "1.2.12")
+-- The C compiler identification is AppleClang 17.0.0.17000319
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE
+-- Configuring done (1.9s)
+-- Generating done (0.1s)
+-- Build files have been written to: /Users/prabhavgoel/Desktop/Quant_Project/build/release
+[  1%] Building CXX object CMakeFiles/itch_bench.dir/cpp/apps/itch_bench.cpp.o
+[  3%] Building CXX object CMakeFiles/itch_stats.dir/cpp/apps/itch_stats.cpp.o
+[  4%] Building CXX object CMakeFiles/book_topn.dir/cpp/apps/book_topn.cpp.o
+[  7%] Building CXX object CMakeFiles/match_bench.dir/cpp/apps/match_bench.cpp.o
+[  7%] Building CXX object CMakeFiles/sim_probe.dir/cpp/apps/sim_probe.cpp.o
+[  9%] Building CXX object CMakeFiles/book_bench.dir/cpp/apps/book_bench.cpp.o
+[ 11%] Building CXX object CMakeFiles/book_replay.dir/cpp/apps/book_replay.cpp.o
+[ 12%] Building CXX object CMakeFiles/fifo_check.dir/cpp/apps/fifo_check.cpp.o
+[ 14%] Linking CXX executable itch_stats
+[ 15%] Linking CXX executable itch_bench
+[ 15%] Built target itch_stats
+[ 17%] Building CXX object CMakeFiles/oms_demo.dir/cpp/apps/oms_demo.cpp.o
+[ 17%] Built target itch_bench
+[ 19%] Linking CXX executable fifo_check
+[ 20%] Building CXX object CMakeFiles/exec_run.dir/cpp/apps/exec_run.cpp.o
+[ 20%] Built target fifo_check
+[ 22%] Linking CXX executable book_topn
+[ 23%] Building CXX object CMakeFiles/ticker_stats.dir/cpp/apps/ticker_stats.cpp.o
+[ 25%] Linking CXX executable book_replay
+[ 25%] Built target book_topn
+[ 26%] Linking CXX executable match_bench
+[ 26%] Built target book_replay
+[ 28%] Building CXX object CMakeFiles/itch_filter.dir/cpp/apps/itch_filter.cpp.o
+[ 30%] Building CXX object CMakeFiles/ofi_grid.dir/cpp/apps/ofi_grid.cpp.o
+[ 30%] Built target match_bench
+[ 31%] Building CXX object CMakeFiles/volume_curve.dir/cpp/apps/volume_curve.cpp.o
+[ 33%] Linking CXX executable sim_probe
+[ 34%] Linking CXX executable itch_filter
+[ 34%] Built target sim_probe
+[ 34%] Built target itch_filter
+[ 36%] Building CXX object CMakeFiles/ofi_trade.dir/cpp/apps/ofi_trade.cpp.o
+[ 38%] Building CXX object CMakeFiles/fuzz_parser_random.dir/cpp/fuzz/fuzz_parser.cpp.o
+[ 39%] Linking CXX executable book_bench
+[ 39%] Built target book_bench
+[ 41%] Building CXX object CMakeFiles/fuzz_parser_random.dir/cpp/fuzz/random_driver.cpp.o
+[ 42%] Linking CXX executable ticker_stats
+[ 44%] Linking CXX executable volume_curve
+[ 44%] Built target ticker_stats
+[ 46%] Building CXX object CMakeFiles/fuzz_book_random.dir/cpp/fuzz/fuzz_book.cpp.o
+[ 46%] Built target volume_curve
+[ 47%] Building CXX object CMakeFiles/fuzz_match_random.dir/cpp/fuzz/fuzz_match.cpp.o
+[ 49%] Linking CXX executable ofi_grid
+[ 49%] Built target ofi_grid
+[ 50%] Building CXX object CMakeFiles/fuzz_book_random.dir/cpp/fuzz/random_driver.cpp.o
+[ 52%] Building CXX object CMakeFiles/fuzz_match_random.dir/cpp/fuzz/random_driver.cpp.o
+[ 53%] Linking CXX executable fuzz_parser_random
+[ 53%] Built target fuzz_parser_random
+[ 55%] Building CXX object _deps/googletest-build/googletest/CMakeFiles/gtest.dir/src/gtest-all.cc.o
+[ 57%] Linking CXX executable oms_demo
+[ 57%] Built target oms_demo
+[ 58%] Linking CXX executable fuzz_match_random
+[ 58%] Built target fuzz_match_random
+[ 60%] Linking CXX executable fuzz_book_random
+[ 60%] Built target fuzz_book_random
+[ 61%] Linking CXX executable exec_run
+[ 61%] Built target exec_run
+[ 63%] Linking CXX executable ofi_trade
+[ 63%] Built target ofi_trade
+[ 65%] Linking CXX static library ../../../lib/libgtest.a
+[ 65%] Built target gtest
+[ 68%] Building CXX object _deps/googletest-build/googlemock/CMakeFiles/gmock.dir/src/gmock-all.cc.o
+[ 68%] Building CXX object _deps/googletest-build/googletest/CMakeFiles/gtest_main.dir/src/gtest_main.cc.o
+[ 69%] Linking CXX static library ../../../lib/libgtest_main.a
+[ 69%] Built target gtest_main
+[ 71%] Building CXX object CMakeFiles/test_oms.dir/cpp/tests/test_oms.cpp.o
+[ 73%] Building CXX object CMakeFiles/test_ofi.dir/cpp/tests/test_ofi.cpp.o
+[ 76%] Building CXX object CMakeFiles/test_sim.dir/cpp/tests/test_sim.cpp.o
+[ 76%] Building CXX object CMakeFiles/test_parser.dir/cpp/tests/test_parser.cpp.o
+[ 79%] Building CXX object CMakeFiles/test_match.dir/cpp/tests/test_match.cpp.o
+[ 79%] Building CXX object CMakeFiles/test_book.dir/cpp/tests/test_book.cpp.o
+[ 80%] Building CXX object CMakeFiles/test_algo.dir/cpp/tests/test_algo.cpp.o
+[ 82%] Linking CXX static library ../../../lib/libgmock.a
+[ 82%] Built target gmock
+[ 84%] Linking CXX executable test_ofi
+[ 85%] Building CXX object CMakeFiles/test_ofi_strategy.dir/cpp/tests/test_ofi_strategy.cpp.o
+[ 85%] Built target test_ofi
+[ 87%] Building CXX object _deps/googletest-build/googlemock/CMakeFiles/gmock_main.dir/src/gmock_main.cc.o
+[ 88%] Linking CXX executable test_match
+[ 88%] Built target test_match
+[ 90%] Linking CXX executable test_parser
+[ 92%] Linking CXX static library ../../../lib/libgmock_main.a
+[ 92%] Built target test_parser
+[ 92%] Built target gmock_main
+[ 93%] Linking CXX executable test_book
+[ 95%] Linking CXX executable test_oms
+[ 95%] Built target test_book
+[ 95%] Built target test_oms
+[ 96%] Linking CXX executable test_sim
+[ 96%] Built target test_sim
+[ 98%] Linking CXX executable test_algo
+[100%] Linking CXX executable test_ofi_strategy
+[100%] Built target test_algo
+[100%] Built target test_ofi_strategy

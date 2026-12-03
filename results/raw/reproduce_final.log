@@ -1,0 +1,453 @@
+commit: 35eda4d7178781d56f9659f2c75f41811a7826c3
+uncommitted tracked changes: 0
+date: 2026-12-03T01:02:51Z
+power: Now drawing from 'AC Power'
+### clean release build
+### 1. parser full-day cross-check (C++ mmap, C++ gz, Python)
+== C++ raw
+file: data/raw/S112825-v50.txt.bin
+status: 0 (0=ok)
+messages: 353357889
+bytes consumed: 11269366583
+timestamp decreases: 0   max timestamp (ns): 61500000025812
+sanity: side not B/S in A/F/P: 0   price > 200000.0000 in A/F/P: 0   timestamp >= 24h: 0
+ends with End of Messages (S/C): yes
+wall time: 18.034 s (single run, not a benchmark)
+
+type             count
+A            127749680
+C               274414
+D            123270024
+E              8342301
+F              2419199
+H                12165
+I              5917866
+J                   57
+L               271136
+P              3708601
+Q                24183
+R                12076
+S                    6
+U             76437705
+V                    1
+X              4906236
+Y                12239
+
+digest written to /Users/prabhavgoel/Desktop/Quant_Project/results/raw/run-20261202-170251/verify/cpp_raw.json
+== C++ gz
+== Python
+framing pass: 51.8s, 8 chunks
+decoded 353357889 messages in 169.1s -> /Users/prabhavgoel/Desktop/Quant_Project/results/raw/run-20261202-170251/verify/py.json
+
+real	2m49.155s
+user	13m36.765s
+sys	0m17.767s
+MATCH: messages=353357889 bytes=11269366583 types=17 locates=12077 ts_decreases=0
+MATCH: messages=353357889 bytes=11269366583 types=17 locates=12077 ts_decreases=0
+### 2. order book replay with crossed-book attribution
+file: data/raw/S112825-v50.txt.gz
+parse status: 0 (0=ok)
+messages: 353357889
+wall time: 156.117 s (single run, includes I/O; not a benchmark)
+adds=130168879 executes=8342301 executes_with_price=274414 cancels=4906236 deletes=123270024 replaces=76437705
+hidden_trades=3708601 cross_trades=24183 broken_trades=0 executed_shares=825737294
+live_orders_end=0 peak_live_orders=5104025
+crossed_after_update=102856 locked_after_update=87
+ERRORS: unknown_ref=0 duplicate_ref=0 over_execute=0 over_cancel=0 bad_side=0 locate_mismatch=0 total=0
+crossed updates by 30-min bucket (ET):
+  04:30  2
+  05:30  1
+  06:00  4
+  06:30  2
+  07:00  534
+  07:30  21
+  08:00  40
+  08:30  37
+  09:00  26
+  09:30  30920
+  10:00  32277
+  10:30  16291
+  11:00  5831
+  11:30  5525
+  12:00  4746
+  12:30  5644
+  13:00  844
+  13:30  13
+  14:00  13
+  14:30  7
+  15:00  6
+  15:30  7
+  16:00  33
+  16:30  32
+crossed updates by symbol trading state at the time:
+  state 'H': 3423
+  state 'P': 99222
+  state 'Q': 12
+  state 'T': 199
+crossed while 'T' within 10 ms of a resume to 'T': 199
+  of which switched to 'T' from state 'P': 199
+crossed while 'T' otherwise (first 0 shown; time, symbol, ms since resume or 'never'):
+symbols with crossed updates: 31; top 10:
+  SMX      83820
+  KTTA     8926
+  NXTT     3698
+  ADTX     2465
+  OST      601
+  SDM      585
+  PTNM     563
+  QMMM     379
+  MCTA     331
+  ANPA     316
+peak_rss_MB=753.8
+end_of_day_invariants=PASS (0.0 s, 0 live orders checked)
+### 3. all book implementations: top-of-book digest + mid-day invariant checks
+== std
+  check 1 after 33382416 msgs: live_orders=3567055 invariants=PASS
+  check 2 after 67604665 msgs: live_orders=3565612 invariants=PASS
+  check 3 after 101540229 msgs: live_orders=3655169 invariants=PASS
+  check 4 after 135462183 msgs: live_orders=3703992 invariants=PASS
+  check 5 after 169392112 msgs: live_orders=3741608 invariants=PASS
+  check 6 after 203101149 msgs: live_orders=3768207 invariants=PASS
+  check 7 after 236881384 msgs: live_orders=3773224 invariants=PASS
+  check 8 after 270618385 msgs: live_orders=3785112 invariants=PASS
+  check 9 after 304297803 msgs: live_orders=4079013 invariants=PASS
+  check 10 after 335651463 msgs: live_orders=5037256 invariants=PASS
+  check 11 after 353357889 msgs: live_orders=0 invariants=PASS
+DIGEST messages=353357889 updates=343399559 hash=e5cbe06fba9b03a7 errors=0 live_end=0 peak_live=5104025 crossed=102856 locked=87 mid_day_invariant_checks=11 failed=0 live_orders_at_checks=[0..5037256]
+== pool
+  check 1 after 33382416 msgs: live_orders=3567055 invariants=PASS
+  check 2 after 67604665 msgs: live_orders=3565612 invariants=PASS
+  check 3 after 101540229 msgs: live_orders=3655169 invariants=PASS
+  check 4 after 135462183 msgs: live_orders=3703992 invariants=PASS
+  check 5 after 169392112 msgs: live_orders=3741608 invariants=PASS
+  check 6 after 203101149 msgs: live_orders=3768207 invariants=PASS
+  check 7 after 236881384 msgs: live_orders=3773224 invariants=PASS
+  check 8 after 270618385 msgs: live_orders=3785112 invariants=PASS
+  check 9 after 304297803 msgs: live_orders=4079013 invariants=PASS
+  check 10 after 335651463 msgs: live_orders=5037256 invariants=PASS
+  check 11 after 353357889 msgs: live_orders=0 invariants=PASS
+DIGEST messages=353357889 updates=343399559 hash=e5cbe06fba9b03a7 errors=0 live_end=0 peak_live=5104025 crossed=102856 locked=87 mid_day_invariant_checks=11 failed=0 live_orders_at_checks=[0..5037256]
+== open
+  check 1 after 33382416 msgs: live_orders=3567055 invariants=PASS
+  check 2 after 67604665 msgs: live_orders=3565612 invariants=PASS
+  check 3 after 101540229 msgs: live_orders=3655169 invariants=PASS
+  check 4 after 135462183 msgs: live_orders=3703992 invariants=PASS
+  check 5 after 169392112 msgs: live_orders=3741608 invariants=PASS
+  check 6 after 203101149 msgs: live_orders=3768207 invariants=PASS
+  check 7 after 236881384 msgs: live_orders=3773224 invariants=PASS
+  check 8 after 270618385 msgs: live_orders=3785112 invariants=PASS
+  check 9 after 304297803 msgs: live_orders=4079013 invariants=PASS
+  check 10 after 335651463 msgs: live_orders=5037256 invariants=PASS
+  check 11 after 353357889 msgs: live_orders=0 invariants=PASS
+DIGEST messages=353357889 updates=343399559 hash=e5cbe06fba9b03a7 errors=0 live_end=0 peak_live=5104025 crossed=102856 locked=87 mid_day_invariant_checks=11 failed=0 live_orders_at_checks=[0..5037256]
+== vec
+  check 1 after 33382416 msgs: live_orders=3567055 invariants=PASS
+  check 2 after 67604665 msgs: live_orders=3565612 invariants=PASS
+  check 3 after 101540229 msgs: live_orders=3655169 invariants=PASS
+  check 4 after 135462183 msgs: live_orders=3703992 invariants=PASS
+  check 5 after 169392112 msgs: live_orders=3741608 invariants=PASS
+  check 6 after 203101149 msgs: live_orders=3768207 invariants=PASS
+  check 7 after 236881384 msgs: live_orders=3773224 invariants=PASS
+  check 8 after 270618385 msgs: live_orders=3785112 invariants=PASS
+  check 9 after 304297803 msgs: live_orders=4079013 invariants=PASS
+  check 10 after 335651463 msgs: live_orders=5037256 invariants=PASS
+  check 11 after 353357889 msgs: live_orders=0 invariants=PASS
+DIGEST messages=353357889 updates=343399559 hash=e5cbe06fba9b03a7 errors=0 live_end=0 peak_live=5104025 crossed=102856 locked=87 mid_day_invariant_checks=11 failed=0 live_orders_at_checks=[0..5037256]
+### 4. parser benchmarks
+commit: 35eda4d7178781d56f9659f2c75f41811a7826c3
+dirty: 4 tracked files modified
+source_sha256: ff3868abf3dcb4aeb4df3728165b06daa578d24eced2a4c865556136ed91be7d
+date: 2026-12-03T01:15:58Z
+power: Now drawing from 'AC Power'
+lowpowermode: 0
+compiler: Apple clang version 17.0.0 (clang-1700.3.19.1)
+CMAKE_BUILD_TYPE:STRING=Release
+CMAKE_CXX_FLAGS_RELEASE:STRING=-O3 -DNDEBUG
+//ADVANCED property for variable: CMAKE_CXX_FLAGS_RELEASE
+CMAKE_CXX_FLAGS_RELEASE-ADVANCED:INTERNAL=1
+== framing
+run=0 secs=0.754718 messages=353357889 bytes=11269366583 Mmsg_per_s=468.198 GB_per_s=14.932 check=25485968493
+run=1 secs=0.700315 messages=353357889 bytes=11269366583 Mmsg_per_s=504.570 GB_per_s=16.092 check=25485968493
+run=2 secs=0.696915 messages=353357889 bytes=11269366583 Mmsg_per_s=507.032 GB_per_s=16.170 check=25485968493
+run=3 secs=0.714227 messages=353357889 bytes=11269366583 Mmsg_per_s=494.742 GB_per_s=15.778 check=25485968493
+run=4 secs=0.707295 messages=353357889 bytes=11269366583 Mmsg_per_s=499.591 GB_per_s=15.933 check=25485968493
+run=5 secs=0.710494 messages=353357889 bytes=11269366583 Mmsg_per_s=497.341 GB_per_s=15.861 check=25485968493
+run=6 secs=0.698307 messages=353357889 bytes=11269366583 Mmsg_per_s=506.021 GB_per_s=16.138 check=25485968493
+run=7 secs=0.697014 messages=353357889 bytes=11269366583 Mmsg_per_s=506.960 GB_per_s=16.168 check=25485968493
+run=8 secs=0.712714 messages=353357889 bytes=11269366583 Mmsg_per_s=495.792 GB_per_s=15.812 check=25485968493
+run=9 secs=0.737570 messages=353357889 bytes=11269366583 Mmsg_per_s=479.084 GB_per_s=15.279 check=25485968493
+SUMMARY mode=framing runs=10 messages=353357889 bytes=11269366583 median_secs=0.708894 min_secs=0.696915 max_secs=0.754718 median_Mmsg_per_s=498.463 min_Mmsg_per_s=468.198 max_Mmsg_per_s=507.032 median_GB_per_s=15.897
+== decode
+run=0 secs=3.042726 messages=353357889 bytes=11269366583 Mmsg_per_s=116.132 GB_per_s=3.704 check=11597677243235854169
+run=1 secs=2.961830 messages=353357889 bytes=11269366583 Mmsg_per_s=119.304 GB_per_s=3.805 check=11597677243235854169
+run=2 secs=2.948422 messages=353357889 bytes=11269366583 Mmsg_per_s=119.846 GB_per_s=3.822 check=11597677243235854169
+run=3 secs=2.992321 messages=353357889 bytes=11269366583 Mmsg_per_s=118.088 GB_per_s=3.766 check=11597677243235854169
+run=4 secs=2.959534 messages=353357889 bytes=11269366583 Mmsg_per_s=119.396 GB_per_s=3.808 check=11597677243235854169
+run=5 secs=2.938837 messages=353357889 bytes=11269366583 Mmsg_per_s=120.237 GB_per_s=3.835 check=11597677243235854169
+run=6 secs=2.938952 messages=353357889 bytes=11269366583 Mmsg_per_s=120.233 GB_per_s=3.834 check=11597677243235854169
+run=7 secs=2.941477 messages=353357889 bytes=11269366583 Mmsg_per_s=120.129 GB_per_s=3.831 check=11597677243235854169
+run=8 secs=2.943343 messages=353357889 bytes=11269366583 Mmsg_per_s=120.053 GB_per_s=3.829 check=11597677243235854169
+run=9 secs=2.951279 messages=353357889 bytes=11269366583 Mmsg_per_s=119.730 GB_per_s=3.818 check=11597677243235854169
+SUMMARY mode=decode runs=10 messages=353357889 bytes=11269366583 median_secs=2.949851 min_secs=2.938837 max_secs=3.042726 median_Mmsg_per_s=119.788 min_Mmsg_per_s=116.132 max_Mmsg_per_s=120.237 median_GB_per_s=3.820
+== mmap_decode
+run=0 secs=18.270780 messages=353357889 bytes=11269366583 Mmsg_per_s=19.340 GB_per_s=0.617 check=11597677243235854169
+run=1 secs=18.557214 messages=353357889 bytes=11269366583 Mmsg_per_s=19.042 GB_per_s=0.607 check=11597677243235854169
+run=2 secs=18.469348 messages=353357889 bytes=11269366583 Mmsg_per_s=19.132 GB_per_s=0.610 check=11597677243235854169
+run=3 secs=18.294613 messages=353357889 bytes=11269366583 Mmsg_per_s=19.315 GB_per_s=0.616 check=11597677243235854169
+run=4 secs=19.081522 messages=353357889 bytes=11269366583 Mmsg_per_s=18.518 GB_per_s=0.591 check=11597677243235854169
+run=5 secs=18.790808 messages=353357889 bytes=11269366583 Mmsg_per_s=18.805 GB_per_s=0.600 check=11597677243235854169
+run=6 secs=18.108047 messages=353357889 bytes=11269366583 Mmsg_per_s=19.514 GB_per_s=0.622 check=11597677243235854169
+run=7 secs=18.212940 messages=353357889 bytes=11269366583 Mmsg_per_s=19.401 GB_per_s=0.619 check=11597677243235854169
+run=8 secs=18.225457 messages=353357889 bytes=11269366583 Mmsg_per_s=19.388 GB_per_s=0.618 check=11597677243235854169
+run=9 secs=18.703416 messages=353357889 bytes=11269366583 Mmsg_per_s=18.893 GB_per_s=0.603 check=11597677243235854169
+SUMMARY mode=mmap_decode runs=10 messages=353357889 bytes=11269366583 median_secs=18.381980 min_secs=18.108047 max_secs=19.081522 median_Mmsg_per_s=19.223 min_Mmsg_per_s=18.518 max_Mmsg_per_s=19.514 median_GB_per_s=0.613
+== gz
+run=0 secs=15.439302 messages=353357889 bytes=11269366583 Mmsg_per_s=22.887 GB_per_s=0.730 check=11597677243235854169
+run=1 secs=15.697962 messages=353357889 bytes=11269366583 Mmsg_per_s=22.510 GB_per_s=0.718 check=11597677243235854169
+run=2 secs=15.550924 messages=353357889 bytes=11269366583 Mmsg_per_s=22.723 GB_per_s=0.725 check=11597677243235854169
+run=3 secs=15.375692 messages=353357889 bytes=11269366583 Mmsg_per_s=22.982 GB_per_s=0.733 check=11597677243235854169
+run=4 secs=15.462515 messages=353357889 bytes=11269366583 Mmsg_per_s=22.853 GB_per_s=0.729 check=11597677243235854169
+run=5 secs=15.241311 messages=353357889 bytes=11269366583 Mmsg_per_s=23.184 GB_per_s=0.739 check=11597677243235854169
+run=6 secs=15.158167 messages=353357889 bytes=11269366583 Mmsg_per_s=23.311 GB_per_s=0.743 check=11597677243235854169
+run=7 secs=15.143314 messages=353357889 bytes=11269366583 Mmsg_per_s=23.334 GB_per_s=0.744 check=11597677243235854169
+run=8 secs=15.307775 messages=353357889 bytes=11269366583 Mmsg_per_s=23.084 GB_per_s=0.736 check=11597677243235854169
+run=9 secs=15.341436 messages=353357889 bytes=11269366583 Mmsg_per_s=23.033 GB_per_s=0.735 check=11597677243235854169
+SUMMARY mode=gz runs=10 messages=353357889 bytes=11269366583 median_secs=15.358564 min_secs=15.143314 max_secs=15.697962 median_Mmsg_per_s=23.007 min_Mmsg_per_s=22.510 max_Mmsg_per_s=23.334 median_GB_per_s=0.734
+raw output in /Users/prabhavgoel/Desktop/Quant_Project/results/raw/run-20261202-170251/parser-bench
+### 5. order book benchmarks
+commit: 35eda4d7178781d56f9659f2c75f41811a7826c3
+source_sha256: ff3868abf3dcb4aeb4df3728165b06daa578d24eced2a4c865556136ed91be7d
+date: 2026-12-03T01:23:20Z
+power: Now drawing from 'AC Power'
+lowpowermode: 0
+compiler: Apple clang version 17.0.0 (clang-1700.3.19.1)
+flags:  -O3 -DNDEBUG -std=c++20 -mcpu=native
+== throughput std
+run=0 secs=144.029122 messages=353357889 Mmsg_per_s=2.453 ns_per_msg=407.60
+run=1 secs=142.844760 messages=353357889 Mmsg_per_s=2.474 ns_per_msg=404.25
+run=2 secs=141.643333 messages=353357889 Mmsg_per_s=2.495 ns_per_msg=400.85
+run=3 secs=153.707056 messages=353357889 Mmsg_per_s=2.299 ns_per_msg=434.99
+run=4 secs=152.140302 messages=353357889 Mmsg_per_s=2.323 ns_per_msg=430.56
+SUMMARY mode=throughput runs=5 messages=353357889 median_secs=144.029122 min_secs=141.643333 max_secs=153.707056 median_Mmsg_per_s=2.453 min_Mmsg_per_s=2.299 max_Mmsg_per_s=2.495 median_ns_per_msg=407.60
+== throughput pool
+run=0 secs=115.672649 messages=353357889 Mmsg_per_s=3.055 ns_per_msg=327.35
+run=1 secs=121.150417 messages=353357889 Mmsg_per_s=2.917 ns_per_msg=342.85
+run=2 secs=118.255379 messages=353357889 Mmsg_per_s=2.988 ns_per_msg=334.66
+run=3 secs=111.120110 messages=353357889 Mmsg_per_s=3.180 ns_per_msg=314.47
+run=4 secs=115.091964 messages=353357889 Mmsg_per_s=3.070 ns_per_msg=325.71
+SUMMARY mode=throughput runs=5 messages=353357889 median_secs=115.672649 min_secs=111.120110 max_secs=121.150417 median_Mmsg_per_s=3.055 min_Mmsg_per_s=2.917 max_Mmsg_per_s=3.180 median_ns_per_msg=327.35
+== throughput open
+run=0 secs=67.520155 messages=353357889 Mmsg_per_s=5.233 ns_per_msg=191.08
+run=1 secs=64.873783 messages=353357889 Mmsg_per_s=5.447 ns_per_msg=183.59
+run=2 secs=72.330090 messages=353357889 Mmsg_per_s=4.885 ns_per_msg=204.69
+run=3 secs=69.663645 messages=353357889 Mmsg_per_s=5.072 ns_per_msg=197.15
+run=4 secs=71.445704 messages=353357889 Mmsg_per_s=4.946 ns_per_msg=202.19
+SUMMARY mode=throughput runs=5 messages=353357889 median_secs=69.663645 min_secs=64.873783 max_secs=72.330090 median_Mmsg_per_s=5.072 min_Mmsg_per_s=4.885 max_Mmsg_per_s=5.447 median_ns_per_msg=197.15
+== throughput vec
+run=0 secs=58.963322 messages=353357889 Mmsg_per_s=5.993 ns_per_msg=166.87
+run=1 secs=56.762736 messages=353357889 Mmsg_per_s=6.225 ns_per_msg=160.64
+run=2 secs=56.345083 messages=353357889 Mmsg_per_s=6.271 ns_per_msg=159.46
+run=3 secs=55.685358 messages=353357889 Mmsg_per_s=6.346 ns_per_msg=157.59
+run=4 secs=56.691823 messages=353357889 Mmsg_per_s=6.233 ns_per_msg=160.44
+SUMMARY mode=throughput runs=5 messages=353357889 median_secs=56.691823 min_secs=55.685358 max_secs=58.963322 median_Mmsg_per_s=6.233 min_Mmsg_per_s=5.993 max_Mmsg_per_s=6.346 median_ns_per_msg=160.44
+== latency std
+timer: tick=41.667 ns overhead p50=0 p99=1 ticks
+run=0 LATENCY (ns; tick resolution 41.67 ns; includes timer overhead)
+  ALL  n=353357889   p50=291.7   p90=833.3   p99=1625.0  p99.9=2750.0   max=348932083.3
+  A    n=127749680   p50=250.0   p90=541.7   p99=1083.3  p99.9=1791.7   max=348932083.3
+  F    n=2419199     p50=291.7   p90=625.0   p99=1041.7  p99.9=1791.7   max=60005625.0
+  E    n=8342301     p50=333.3   p90=833.3   p99=1625.0  p99.9=2833.3   max=4198541.7
+  X    n=4906236     p50=125.0   p90=625.0   p99=1333.3  p99.9=2000.0   max=4744333.3
+  C    n=274414      p50=125.0   p90=500.0   p99=1250.0  p99.9=2000.0   max=96666.7
+  D    n=123270024   p50=333.3   p90=875.0   p99=1625.0  p99.9=2791.7   max=33299791.7
+  U    n=76437705    p50=500.0   p90=1166.7  p99=1916.7  p99.9=3666.7   max=10726750.0
+  P    n=3708601     p50=0.0     p90=41.7    p99=41.7    p99.9=83.3     max=260833.3
+  Q    n=24183       p50=0.0     p90=41.7    p99=41.7    p99.9=41.7     max=791.7
+== latency pool
+timer: tick=41.667 ns overhead p50=0 p99=1 ticks
+run=0 LATENCY (ns; tick resolution 41.67 ns; includes timer overhead)
+  ALL  n=353357889   p50=208.3   p90=708.3   p99=1541.7  p99.9=2541.7   max=322024875.0
+  A    n=127749680   p50=166.7   p90=458.3   p99=875.0   p99.9=1666.7   max=322024875.0
+  F    n=2419199     p50=208.3   p90=500.0   p99=916.7   p99.9=1625.0   max=44525750.0
+  E    n=8342301     p50=250.0   p90=708.3   p99=1500.0  p99.9=2416.7   max=8822125.0
+  X    n=4906236     p50=125.0   p90=583.3   p99=1333.3  p99.9=1958.3   max=8434541.7
+  C    n=274414      p50=83.3    p90=416.7   p99=1125.0  p99.9=1833.3   max=82500.0
+  D    n=123270024   p50=250.0   p90=791.7   p99=1500.0  p99.9=2458.3   max=40142625.0
+  U    n=76437705    p50=416.7   p90=1125.0  p99=1833.3  p99.9=3375.0   max=109073541.7
+  P    n=3708601     p50=0.0     p90=41.7    p99=41.7    p99.9=41.7     max=35250.0
+  Q    n=24183       p50=0.0     p90=41.7    p99=41.7    p99.9=41.7     max=833.3
+== latency open
+timer: tick=41.667 ns overhead p50=0 p99=1 ticks
+run=0 LATENCY (ns; tick resolution 41.67 ns; includes timer overhead)
+  ALL  n=353357889   p50=125.0   p90=416.7   p99=1000.0  p99.9=1625.0   max=74905666.7
+  A    n=127749680   p50=83.3    p90=208.3   p99=666.7   p99.9=1166.7   max=74905666.7
+  F    n=2419199     p50=125.0   p90=333.3   p99=708.3   p99.9=1208.3   max=7277291.7
+  E    n=8342301     p50=125.0   p90=375.0   p99=1000.0  p99.9=1583.3   max=11763000.0
+  X    n=4906236     p50=83.3    p90=291.7   p99=958.3   p99.9=1458.3   max=5661250.0
+  C    n=274414      p50=41.7    p90=166.7   p99=708.3   p99.9=1291.7   max=51833.3
+  D    n=123270024   p50=125.0   p90=416.7   p99=1041.7  p99.9=1666.7   max=58256041.7
+  U    n=76437705    p50=250.0   p90=625.0   p99=1208.3  p99.9=1916.7   max=52169000.0
+  P    n=3708601     p50=0.0     p90=41.7    p99=41.7    p99.9=41.7     max=150250.0
+  Q    n=24183       p50=0.0     p90=41.7    p99=41.7    p99.9=41.7     max=666.7
+== latency vec
+timer: tick=41.667 ns overhead p50=0 p99=1 ticks
+run=0 LATENCY (ns; tick resolution 41.67 ns; includes timer overhead)
+  ALL  n=353357889   p50=83.3    p90=291.7   p99=875.0   p99.9=2000.0   max=69066666.7
+  A    n=127749680   p50=83.3    p90=166.7   p99=458.3   p99.9=1541.7   max=69066666.7
+  F    n=2419199     p50=83.3    p90=208.3   p99=750.0   p99.9=1958.3   max=147958.3
+  E    n=8342301     p50=41.7    p90=166.7   p99=375.0   p99.9=583.3    max=14292833.3
+  X    n=4906236     p50=41.7    p90=166.7   p99=375.0   p99.9=625.0    max=4718916.7
+  C    n=274414      p50=41.7    p90=125.0   p99=291.7   p99.9=500.0    max=21750.0
+  D    n=123270024   p50=41.7    p90=250.0   p99=541.7   p99.9=1541.7   max=31507375.0
+  U    n=76437705    p50=250.0   p90=500.0   p99=1416.7  p99.9=2458.3   max=35321583.3
+  P    n=3708601     p50=0.0     p90=41.7    p99=41.7    p99.9=41.7     max=289541.7
+  Q    n=24183       p50=0.0     p90=41.7    p99=41.7    p99.9=41.7     max=833.3
+raw output in /Users/prabhavgoel/Desktop/Quant_Project/results/raw/run-20261202-170251/book-bench
+### 6. matching engine benchmarks
+run=0 secs=0.400425 ops=10000000 Mops_per_s=24.973 ns_per_op=40.04 fills=8729706 acks=7000343 rejects=0 cancels=2623521 resting_end=3103
+run=1 secs=0.381078 ops=10000000 Mops_per_s=26.241 ns_per_op=38.11 fills=8729706 acks=7000343 rejects=0 cancels=2623521 resting_end=3103
+run=2 secs=0.397132 ops=10000000 Mops_per_s=25.181 ns_per_op=39.71 fills=8729706 acks=7000343 rejects=0 cancels=2623521 resting_end=3103
+run=3 secs=0.394596 ops=10000000 Mops_per_s=25.342 ns_per_op=39.46 fills=8729706 acks=7000343 rejects=0 cancels=2623521 resting_end=3103
+run=4 secs=0.404404 ops=10000000 Mops_per_s=24.728 ns_per_op=40.44 fills=8729706 acks=7000343 rejects=0 cancels=2623521 resting_end=3103
+run=5 secs=0.396236 ops=10000000 Mops_per_s=25.238 ns_per_op=39.62 fills=8729706 acks=7000343 rejects=0 cancels=2623521 resting_end=3103
+run=6 secs=0.403614 ops=10000000 Mops_per_s=24.776 ns_per_op=40.36 fills=8729706 acks=7000343 rejects=0 cancels=2623521 resting_end=3103
+run=7 secs=0.407282 ops=10000000 Mops_per_s=24.553 ns_per_op=40.73 fills=8729706 acks=7000343 rejects=0 cancels=2623521 resting_end=3103
+run=8 secs=0.421601 ops=10000000 Mops_per_s=23.719 ns_per_op=42.16 fills=8729706 acks=7000343 rejects=0 cancels=2623521 resting_end=3103
+run=9 secs=0.404861 ops=10000000 Mops_per_s=24.700 ns_per_op=40.49 fills=8729706 acks=7000343 rejects=0 cancels=2623521 resting_end=3103
+SUMMARY mode=throughput runs=10 ops=10000000 median_secs=0.402019 median_Mops_per_s=24.874 min_Mops_per_s=23.719 max_Mops_per_s=26.241 median_ns_per_op=40.20
+timer: tick=41.667 ns overhead p50=0 p99=1 ticks
+LATENCY (ns; tick resolution 41.67 ns; includes timer overhead); fills=8729706
+  ALL             n=10000000   p50=41.7    p90=83.3    p99=166.7   p99.9=291.7    max=12833.3
+  new_passive     n=4935898    p50=41.7    p90=83.3    p99=166.7   p99.9=250.0    max=12833.3
+  new_aggressive  n=2064445    p50=41.7    p90=83.3    p99=166.7   p99.9=291.7    max=12750.0
+  cancel          n=2499355    p50=0.0     p90=41.7    p99=125.0   p99.9=291.7    max=9708.3
+  replace         n=500302     p50=41.7    p90=83.3    p99=166.7   p99.9=291.7    max=9041.7
+### 7. execution algorithms (M4d; ~10 min, writes its own results/raw/m4d-* directory)
+twap: rerun IDENTICAL (audit log, results csv, summary except wall time)
+pov: rerun IDENTICAL (audit log, results csv, summary except wall time)
+pa: rerun IDENTICAL (audit log, results csv, summary except wall time)
+DONE results/raw/m4d-20261203-020357
+### 8. transaction cost analysis of those runs (M4e)
+parents=100 symbols=10 bootstrap=10000 seed=1 (95% percentile CIs: [iid over parents] {cluster over symbols})
+
+run                         IS bps  95% CI          cluster CI         vs VWAP   spread  timing   fill passive
+twap_queue_lat0               2.44  [-0.29,  5.26]  { 0.44,  4.88}      0.39     0.92    1.52  1.000   0.000
+twap_queue_lat1000000         2.44  [-0.30,  5.26]  { 0.44,  4.88}      0.39     0.92    1.52  1.000   0.000
+twap_tradethrough_lat0        2.44  [-0.29,  5.26]  { 0.44,  4.88}      0.39     0.92    1.52  1.000   0.000
+twap_tradethrough_lat1000000    2.44  [-0.30,  5.26]  { 0.44,  4.88}      0.39     0.92    1.52  1.000   0.000
+twap_touch_lat0               2.44  [-0.29,  5.26]  { 0.44,  4.88}      0.39     0.92    1.52  1.000   0.000
+twap_touch_lat1000000         2.44  [-0.30,  5.26]  { 0.44,  4.88}      0.39     0.92    1.52  1.000   0.000
+pov_queue_lat0                1.64  [ 0.10,  3.20]  { 0.77,  2.44}     -0.40     1.02    0.62  1.000   0.000
+pov_queue_lat1000000          1.64  [ 0.10,  3.20]  { 0.77,  2.44}     -0.40     1.02    0.62  1.000   0.000
+pov_tradethrough_lat0         1.64  [ 0.10,  3.20]  { 0.77,  2.44}     -0.40     1.02    0.62  1.000   0.000
+pov_tradethrough_lat1000000    1.64  [ 0.10,  3.20]  { 0.77,  2.44}     -0.40     1.02    0.62  1.000   0.000
+pov_touch_lat0                1.64  [ 0.10,  3.20]  { 0.77,  2.44}     -0.40     1.02    0.62  1.000   0.000
+pov_touch_lat1000000          1.64  [ 0.10,  3.20]  { 0.77,  2.44}     -0.40     1.02    0.62  1.000   0.000
+pa_queue_lat0                 1.72  [ 0.49,  3.18]  { 0.79,  2.64}     -0.31     0.32    1.40  1.000   0.998
+pa_queue_lat1000000           1.72  [ 0.49,  3.18]  { 0.79,  2.64}     -0.32     0.33    1.40  1.000   0.998
+pa_tradethrough_lat0          1.67  [ 0.38,  3.14]  { 0.94,  2.37}     -0.37     0.63    1.04  1.000   0.989
+pa_tradethrough_lat1000000    1.67  [ 0.38,  3.14]  { 0.94,  2.37}     -0.37     0.63    1.04  1.000   0.989
+pa_touch_lat0                 1.64  [ 0.40,  3.09]  { 0.73,  2.52}     -0.40     0.09    1.54  1.000   0.999
+pa_touch_lat1000000           1.64  [ 0.40,  3.09]  { 0.73,  2.52}     -0.40     0.09    1.54  1.000   0.999
+
+effective half-spread vs fill-time mid, bps (passive / aggressive; negative = earned):
+  twap_queue_lat0                nan (n=  0)    0.92 (n=100)
+  twap_queue_lat1000000          nan (n=  0)    0.92 (n=100)
+  twap_tradethrough_lat0         nan (n=  0)    0.92 (n=100)
+  twap_tradethrough_lat1000000     nan (n=  0)    0.92 (n=100)
+  twap_touch_lat0                nan (n=  0)    0.92 (n=100)
+  twap_touch_lat1000000          nan (n=  0)    0.92 (n=100)
+  pov_queue_lat0                 nan (n=  0)    1.02 (n=100)
+  pov_queue_lat1000000           nan (n=  0)    1.02 (n=100)
+  pov_tradethrough_lat0          nan (n=  0)    1.02 (n=100)
+  pov_tradethrough_lat1000000     nan (n=  0)    1.02 (n=100)
+  pov_touch_lat0                 nan (n=  0)    1.02 (n=100)
+  pov_touch_lat1000000           nan (n=  0)    1.02 (n=100)
+  pa_queue_lat0                 0.32 (n=100)    1.80 (n=  2)
+  pa_queue_lat1000000           0.32 (n=100)    1.80 (n=  2)
+  pa_tradethrough_lat0          0.62 (n=100)    1.52 (n=  7)
+  pa_tradethrough_lat1000000    0.62 (n=100)    1.52 (n=  7)
+  pa_touch_lat0                 0.09 (n=100)    1.49 (n=  1)
+  pa_touch_lat1000000           0.09 (n=100)    1.49 (n=  1)
+
+paired differences (a - b, same parents), bps:
+  pov-twap                  queue        lat0       is_bps       -0.80 [ -3.65,  2.23] incl 0  { -3.80,  1.83} incl 0
+  pov-twap                  queue        lat0       vwap_bps     -0.79 [ -3.64,  2.23] incl 0  { -3.79,  1.83} incl 0
+  pov-twap                  queue        lat0       spread_bps    0.10 [  0.01,  0.20] excl 0  { -0.00,  0.22} incl 0
+  pov-twap                  queue        lat0       timing_bps   -0.90 [ -3.75,  2.12] incl 0  { -3.90,  1.72} incl 0
+  pa-twap                   queue        lat0       is_bps       -0.72 [ -3.91,  2.61] incl 0  { -3.87,  2.01} incl 0
+  pa-twap                   queue        lat0       vwap_bps     -0.71 [ -3.90,  2.61] incl 0  { -3.86,  2.02} incl 0
+  pa-twap                   queue        lat0       spread_bps   -0.60 [ -0.77, -0.43] excl 0  { -0.96, -0.25} excl 0
+  pa-twap                   queue        lat0       timing_bps   -0.12 [ -3.39,  3.31] incl 0  { -3.42,  2.84} incl 0
+  pa-pov                    queue        lat0       is_bps        0.08 [ -0.87,  1.18] incl 0  { -0.31,  0.42} incl 0
+  pa-pov                    queue        lat0       vwap_bps      0.08 [ -0.87,  1.18] incl 0  { -0.31,  0.42} incl 0
+  pa-pov                    queue        lat0       spread_bps   -0.70 [ -0.92, -0.49] excl 0  { -1.18, -0.25} excl 0
+  pa-pov                    queue        lat0       timing_bps    0.78 [ -0.19,  1.89] incl 0  {  0.24,  1.38} excl 0
+  pov-twap                  queue        lat1000000 is_bps       -0.79 [ -3.65,  2.23] incl 0  { -3.80,  1.83} incl 0
+  pov-twap                  queue        lat1000000 vwap_bps     -0.79 [ -3.64,  2.23] incl 0  { -3.78,  1.83} incl 0
+  pov-twap                  queue        lat1000000 spread_bps    0.10 [  0.01,  0.21] excl 0  { -0.00,  0.23} incl 0
+  pov-twap                  queue        lat1000000 timing_bps   -0.90 [ -3.75,  2.12] incl 0  { -3.90,  1.72} incl 0
+  pa-twap                   queue        lat1000000 is_bps       -0.71 [ -3.91,  2.61] incl 0  { -3.87,  2.02} incl 0
+  pa-twap                   queue        lat1000000 vwap_bps     -0.71 [ -3.90,  2.61] incl 0  { -3.85,  2.02} incl 0
+  pa-twap                   queue        lat1000000 spread_bps   -0.60 [ -0.77, -0.43] excl 0  { -0.96, -0.24} excl 0
+  pa-twap                   queue        lat1000000 timing_bps   -0.12 [ -3.39,  3.31] incl 0  { -3.41,  2.84} incl 0
+  pa-pov                    queue        lat1000000 is_bps        0.08 [ -0.87,  1.18] incl 0  { -0.31,  0.42} incl 0
+  pa-pov                    queue        lat1000000 vwap_bps      0.08 [ -0.87,  1.18] incl 0  { -0.31,  0.42} incl 0
+  pa-pov                    queue        lat1000000 spread_bps   -0.70 [ -0.92, -0.49] excl 0  { -1.18, -0.25} excl 0
+  pa-pov                    queue        lat1000000 timing_bps    0.78 [ -0.19,  1.89] incl 0  {  0.24,  1.39} excl 0
+  pov-twap                  tradethrough lat0       is_bps       -0.80 [ -3.65,  2.23] incl 0  { -3.80,  1.83} incl 0
+  pov-twap                  tradethrough lat0       vwap_bps     -0.79 [ -3.64,  2.23] incl 0  { -3.79,  1.83} incl 0
+  pov-twap                  tradethrough lat0       spread_bps    0.10 [  0.01,  0.20] excl 0  { -0.00,  0.22} incl 0
+  pov-twap                  tradethrough lat0       timing_bps   -0.90 [ -3.75,  2.12] incl 0  { -3.90,  1.72} incl 0
+  pa-twap                   tradethrough lat0       is_bps       -0.77 [ -3.88,  2.48] incl 0  { -3.63,  1.74} incl 0
+  pa-twap                   tradethrough lat0       vwap_bps     -0.76 [ -3.88,  2.48] incl 0  { -3.60,  1.74} incl 0
+  pa-twap                   tradethrough lat0       spread_bps   -0.29 [ -0.48, -0.12] excl 0  { -0.68,  0.07} incl 0
+  pa-twap                   tradethrough lat0       timing_bps   -0.48 [ -3.66,  2.89] incl 0  { -3.63,  2.36} incl 0
+  pa-pov                    tradethrough lat0       is_bps        0.03 [ -0.85,  1.03] incl 0  { -0.23,  0.28} incl 0
+  pa-pov                    tradethrough lat0       vwap_bps      0.03 [ -0.85,  1.02] incl 0  { -0.23,  0.27} incl 0
+  pa-pov                    tradethrough lat0       spread_bps   -0.39 [ -0.62, -0.18] excl 0  { -0.87,  0.05} incl 0
+  pa-pov                    tradethrough lat0       timing_bps    0.42 [ -0.47,  1.42] incl 0  {  0.01,  0.85} excl 0
+  pov-twap                  tradethrough lat1000000 is_bps       -0.79 [ -3.65,  2.23] incl 0  { -3.80,  1.83} incl 0
+  pov-twap                  tradethrough lat1000000 vwap_bps     -0.79 [ -3.64,  2.23] incl 0  { -3.78,  1.83} incl 0
+  pov-twap                  tradethrough lat1000000 spread_bps    0.10 [  0.01,  0.21] excl 0  { -0.00,  0.23} incl 0
+  pov-twap                  tradethrough lat1000000 timing_bps   -0.90 [ -3.75,  2.12] incl 0  { -3.90,  1.72} incl 0
+  pa-twap                   tradethrough lat1000000 is_bps       -0.77 [ -3.88,  2.48] incl 0  { -3.62,  1.74} incl 0
+  pa-twap                   tradethrough lat1000000 vwap_bps     -0.76 [ -3.88,  2.48] incl 0  { -3.60,  1.74} incl 0
+  pa-twap                   tradethrough lat1000000 spread_bps   -0.29 [ -0.48, -0.12] excl 0  { -0.68,  0.08} incl 0
+  pa-twap                   tradethrough lat1000000 timing_bps   -0.48 [ -3.66,  2.89] incl 0  { -3.63,  2.36} incl 0
+  pa-pov                    tradethrough lat1000000 is_bps        0.03 [ -0.85,  1.03] incl 0  { -0.23,  0.27} incl 0
+  pa-pov                    tradethrough lat1000000 vwap_bps      0.03 [ -0.85,  1.02] incl 0  { -0.23,  0.27} incl 0
+  pa-pov                    tradethrough lat1000000 spread_bps   -0.39 [ -0.62, -0.18] excl 0  { -0.87,  0.05} incl 0
+  pa-pov                    tradethrough lat1000000 timing_bps    0.42 [ -0.47,  1.42] incl 0  {  0.01,  0.85} excl 0
+  pov-twap                  touch        lat0       is_bps       -0.80 [ -3.65,  2.23] incl 0  { -3.80,  1.83} incl 0
+  pov-twap                  touch        lat0       vwap_bps     -0.79 [ -3.64,  2.23] incl 0  { -3.79,  1.83} incl 0
+  pov-twap                  touch        lat0       spread_bps    0.10 [  0.01,  0.20] excl 0  { -0.00,  0.22} incl 0
+  pov-twap                  touch        lat0       timing_bps   -0.90 [ -3.75,  2.12] incl 0  { -3.90,  1.72} incl 0
+  pa-twap                   touch        lat0       is_bps       -0.80 [ -4.04,  2.52] incl 0  { -3.92,  1.89} incl 0
+  pa-twap                   touch        lat0       vwap_bps     -0.80 [ -4.03,  2.52] incl 0  { -3.90,  1.89} incl 0
+  pa-twap                   touch        lat0       spread_bps   -0.83 [ -1.03, -0.64] excl 0  { -1.26, -0.42} excl 0
+  pa-twap                   touch        lat0       timing_bps    0.03 [ -3.27,  3.44] incl 0  { -3.15,  2.92} incl 0
+  pa-pov                    touch        lat0       is_bps       -0.01 [ -1.01,  1.15] incl 0  { -0.38,  0.33} incl 0
+  pa-pov                    touch        lat0       vwap_bps     -0.01 [ -1.01,  1.15] incl 0  { -0.38,  0.33} incl 0
+  pa-pov                    touch        lat0       spread_bps   -0.93 [ -1.17, -0.71] excl 0  { -1.49, -0.43} excl 0
+  pa-pov                    touch        lat0       timing_bps    0.92 [ -0.08,  2.08] incl 0  {  0.40,  1.49} excl 0
+  pov-twap                  touch        lat1000000 is_bps       -0.79 [ -3.65,  2.23] incl 0  { -3.80,  1.83} incl 0
+  pov-twap                  touch        lat1000000 vwap_bps     -0.79 [ -3.64,  2.23] incl 0  { -3.78,  1.83} incl 0
+  pov-twap                  touch        lat1000000 spread_bps    0.10 [  0.01,  0.21] excl 0  { -0.00,  0.23} incl 0
+  pov-twap                  touch        lat1000000 timing_bps   -0.90 [ -3.75,  2.12] incl 0  { -3.90,  1.72} incl 0
+  pa-twap                   touch        lat1000000 is_bps       -0.80 [ -4.04,  2.52] incl 0  { -3.92,  1.89} incl 0
+  pa-twap                   touch        lat1000000 vwap_bps     -0.80 [ -4.03,  2.53] incl 0  { -3.89,  1.89} incl 0
+  pa-twap                   touch        lat1000000 spread_bps   -0.83 [ -1.03, -0.64] excl 0  { -1.26, -0.42} excl 0
+  pa-twap                   touch        lat1000000 timing_bps    0.03 [ -3.27,  3.44] incl 0  { -3.15,  2.92} incl 0
+  pa-pov                    touch        lat1000000 is_bps       -0.01 [ -1.01,  1.15] incl 0  { -0.38,  0.33} incl 0
+  pa-pov                    touch        lat1000000 vwap_bps     -0.01 [ -1.01,  1.15] incl 0  { -0.38,  0.33} incl 0
+  pa-pov                    touch        lat1000000 spread_bps   -0.93 [ -1.17, -0.71] excl 0  { -1.49, -0.43} excl 0
+  pa-pov                    touch        lat1000000 timing_bps    0.92 [ -0.09,  2.08] incl 0  {  0.39,  1.49} excl 0
+  twap:touch-tradethrough   -            lat0       is_bps        0.00 [  0.00,  0.00] incl 0  {  0.00,  0.00} incl 0
+  twap:touch-tradethrough   -            lat1000000 is_bps        0.00 [  0.00,  0.00] incl 0  {  0.00,  0.00} incl 0
+  pov:touch-tradethrough    -            lat0       is_bps        0.00 [  0.00,  0.00] incl 0  {  0.00,  0.00} incl 0
+  pov:touch-tradethrough    -            lat1000000 is_bps        0.00 [  0.00,  0.00] incl 0  {  0.00,  0.00} incl 0
+  pa:touch-tradethrough     -            lat0       is_bps       -0.03 [ -0.55,  0.41] incl 0  { -0.42,  0.29} incl 0
+  pa:touch-tradethrough     -            lat1000000 is_bps       -0.03 [ -0.54,  0.41] incl 0  { -0.42,  0.29} incl 0
+### done: /Users/prabhavgoel/Desktop/Quant_Project/results/raw/run-20261202-170251
+exit=0

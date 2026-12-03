@@ -1,0 +1,11 @@
+run=0 secs=0.400425 ops=10000000 Mops_per_s=24.973 ns_per_op=40.04 fills=8729706 acks=7000343 rejects=0 cancels=2623521 resting_end=3103
+run=1 secs=0.381078 ops=10000000 Mops_per_s=26.241 ns_per_op=38.11 fills=8729706 acks=7000343 rejects=0 cancels=2623521 resting_end=3103
+run=2 secs=0.397132 ops=10000000 Mops_per_s=25.181 ns_per_op=39.71 fills=8729706 acks=7000343 rejects=0 cancels=2623521 resting_end=3103
+run=3 secs=0.394596 ops=10000000 Mops_per_s=25.342 ns_per_op=39.46 fills=8729706 acks=7000343 rejects=0 cancels=2623521 resting_end=3103
+run=4 secs=0.404404 ops=10000000 Mops_per_s=24.728 ns_per_op=40.44 fills=8729706 acks=7000343 rejects=0 cancels=2623521 resting_end=3103
+run=5 secs=0.396236 ops=10000000 Mops_per_s=25.238 ns_per_op=39.62 fills=8729706 acks=7000343 rejects=0 cancels=2623521 resting_end=3103
+run=6 secs=0.403614 ops=10000000 Mops_per_s=24.776 ns_per_op=40.36 fills=8729706 acks=7000343 rejects=0 cancels=2623521 resting_end=3103
+run=7 secs=0.407282 ops=10000000 Mops_per_s=24.553 ns_per_op=40.73 fills=8729706 acks=7000343 rejects=0 cancels=2623521 resting_end=3103
+run=8 secs=0.421601 ops=10000000 Mops_per_s=23.719 ns_per_op=42.16 fills=8729706 acks=7000343 rejects=0 cancels=2623521 resting_end=3103
+run=9 secs=0.404861 ops=10000000 Mops_per_s=24.700 ns_per_op=40.49 fills=8729706 acks=7000343 rejects=0 cancels=2623521 resting_end=3103
+SUMMARY mode=throughput runs=10 ops=10000000 median_secs=0.402019 median_Mops_per_s=24.874 min_Mops_per_s=23.719 max_Mops_per_s=26.241 median_ns_per_op=40.20
