@@ -53,9 +53,9 @@ from dataclasses import dataclass, field
 
 from lobref.exec_check import check
 
-ALGOS = ("twap", "pov", "pa")
+ALGOS = ("twap", "pov", "pa", "vwap")
 MODELS = ("queue", "tradethrough", "touch")
-RUN_RE = re.compile(r"^(twap|pov|pa)_(queue|tradethrough|touch)_lat(\d+)$")
+RUN_RE = re.compile(r"^(twap|pov|pa|vwap)_(queue|tradethrough|touch)_lat(\d+)$")
 
 # metric -> weight column
 METRICS = {
@@ -259,7 +259,7 @@ def analyse(run_dir: str, boot: int = 10000, seed: int = 1) -> dict:
         run_rows.append(row)
     pair_rows = []
     lats = sorted({k[2] for k in runs})
-    comparisons = [("pov", "twap"), ("pa", "twap"), ("pa", "pov")]
+    comparisons = [("pov", "twap"), ("pa", "twap"), ("pa", "pov"), ("vwap", "twap"), ("vwap", "pov")]
     for model in MODELS:
         for lat in lats:
             for a, b in comparisons:

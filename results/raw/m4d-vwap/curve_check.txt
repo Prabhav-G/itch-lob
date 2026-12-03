@@ -1,0 +1,1 @@
+curve vwap_curve_S121225.csv: rows=3519 max_abs_diff=0 OK

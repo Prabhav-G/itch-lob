@@ -1,0 +1,5 @@
+S120825-m5.bin: bins compared=3510 differ=0 extra=0 shares=94849151
+S120925-m5.bin: bins compared=3510 differ=0 extra=0 shares=76727919
+S121025-m5.bin: bins compared=3510 differ=0 extra=0 shares=105843061
+S121125-m5.bin: bins compared=3510 differ=0 extra=0 shares=105615736
+exit=0

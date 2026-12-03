@@ -1,10 +1,14 @@
 // exec_run: run one execution algorithm over a saved set of parent orders on a
 // full ITCH day, through the OMS (risk checks, audit log) and the simulator.
 //
-//   exec_run <itch file> --parents <csv> --algo twap|pov|pa
+//   exec_run <itch file> --parents <csv> --algo twap|pov|pa|vwap [--curve <csv>]
 //            [--model queue|tradethrough|touch] [--lat-in NS] [--lat-md NS]
 //            [--slices N] [--rate R] [--check-ms MS] [--urgency U] [--drift-bps B] [--take-bps B]
 //            [--no-cleanup] [--audit out.bin] [--results out.csv]
+//
+// VWAP needs --curve: the volume curves from scripts/volume_curve (other days
+// only), CSV symbol,t0_ns,bin_ns,k,cum with k = 0..n consecutive per symbol,
+// cum[0] = 0, cum[n] = 1, non-decreasing.
 //
 // Writes the binary audit log (every child order and fill, tagged with its
 // parent id) and a per-parent results CSV (the parent, market snapshots at
@@ -17,6 +21,7 @@
 //   side = +1 buy, -1 sell, so positive = we paid more than the benchmark.
 // Unfilled shares are not charged here (opportunity cost is part of the TCA).
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <exception>
@@ -66,6 +71,33 @@ void check_overlap(const std::vector<Parent>& ps, uint64_t tail) {
                                    " overlap in " + sym);
 }
 
+std::shared_ptr<const VolumeCurves> read_curves(const std::string& path) {
+  std::ifstream in(path);
+  if (!in) throw std::runtime_error("cannot open " + path);
+  std::string line;
+  std::getline(in, line);
+  if (line != "symbol,t0_ns,bin_ns,k,cum") throw std::runtime_error("bad header in " + path);
+  auto out = std::make_shared<VolumeCurves>();
+  while (std::getline(in, line)) {
+    if (line.empty()) continue;
+    std::stringstream ss(line);
+    std::string f[5];
+    for (auto& x : f) std::getline(ss, x, ',');
+    VolumeCurve& c = (*out)[f[0]];
+    const uint64_t t0 = std::stoull(f[1]), bin = std::stoull(f[2]);
+    const size_t k = std::stoul(f[3]);
+    const double cum = std::stod(f[4]);
+    if (c.cum.empty()) { c.t0_ns = t0; c.bin_ns = bin; }
+    if (t0 != c.t0_ns || bin != c.bin_ns || bin == 0 || k != c.cum.size() ||
+        (k == 0 && cum != 0.0) || (k > 0 && cum < c.cum.back()))
+      throw std::runtime_error("bad curve row: " + line);
+    c.cum.push_back(cum);
+  }
+  for (const auto& [sym, c] : *out)
+    if (c.cum.size() < 2 || std::abs(c.cum.back() - 1.0) > 1e-9) throw std::runtime_error("curve for " + sym + " does not end at 1");
+  return out;
+}
+
 const char* status_name(Status s) {
   switch (s) {
     case Status::kPending: return "pending";
@@ -80,7 +112,7 @@ const char* status_name(Status s) {
 }  // namespace
 
 int main(int argc, char** argv) {
-  std::string path, parents_path, algo = "twap", model = "queue", audit_path, results_path;
+  std::string path, parents_path, algo = "twap", model = "queue", audit_path, results_path, curve_path;
   uint64_t lat_in = 0, lat_md = 0;
   Params prm;
   for (int i = 1; i < argc; ++i) {
@@ -91,6 +123,7 @@ int main(int argc, char** argv) {
     };
     if (a == "--parents") parents_path = next();
     else if (a == "--algo") algo = next();
+    else if (a == "--curve") curve_path = next();
     else if (a == "--model") model = next();
     else if (a == "--lat-in") lat_in = std::stoull(next());
     else if (a == "--lat-md") lat_md = std::stoull(next());
@@ -107,12 +140,13 @@ int main(int argc, char** argv) {
     else path = a;
   }
   if (path.empty() || parents_path.empty()) {
-    std::fprintf(stderr, "usage: %s <itch file> --parents <csv> --algo twap|pov|pa [options]\n", argv[0]);
+    std::fprintf(stderr, "usage: %s <itch file> --parents <csv> --algo twap|pov|pa|vwap [--curve csv] [options]\n", argv[0]);
     return 2;
   }
   if (algo == "twap") prm.kind = Kind::kTwap;
   else if (algo == "pov") prm.kind = Kind::kPov;
   else if (algo == "pa") prm.kind = Kind::kPassiveAggressive;
+  else if (algo == "vwap") prm.kind = Kind::kVwap;
   else { std::fprintf(stderr, "unknown algo %s\n", algo.c_str()); return 2; }
   if (prm.pov_rate <= 0 || prm.pov_rate >= 1 || prm.urgency < 0 || prm.urgency > 1) {
     std::fprintf(stderr, "rate must be in (0,1) and urgency in [0,1]\n");
@@ -125,6 +159,10 @@ int main(int argc, char** argv) {
   std::vector<Parent> parents;
   try {
     parents = read_parents(parents_path);
+    if (prm.kind == Kind::kVwap) {
+      if (curve_path.empty()) throw std::runtime_error("--algo vwap needs --curve");
+      prm.curves = read_curves(curve_path);
+    }
     check_overlap(parents, prm.cleanup ? uint64_t{prm.cleanup_tries} * prm.cleanup_gap_ns : 0);
   } catch (const std::exception& e) {
     std::fprintf(stderr, "ERROR: %s\n", e.what());
@@ -204,9 +242,9 @@ int main(int argc, char** argv) {
     }
   }
   const auto& os = oms->stats();
-  std::printf("file=%s parents=%s algo=%s model=%s lat_in_ns=%llu lat_md_ns=%llu\n", path.c_str(),
+  std::printf("file=%s parents=%s algo=%s model=%s lat_in_ns=%llu lat_md_ns=%llu%s%s\n", path.c_str(),
               parents_path.c_str(), algo.c_str(), model.c_str(), (unsigned long long)lat_in,
-              (unsigned long long)lat_md);
+              (unsigned long long)lat_md, curve_path.empty() ? "" : " curve=", curve_path.c_str());
   std::printf("params: slices=%u rate=%.4f check_ms=%.3f urgency=%.3f drift_bps=%.2f take_bps=%.1f cleanup=%d tries=%u "
               "gap_ms=%.1f sweep_bps=%.1f\n",
               prm.twap_slices, prm.pov_rate, static_cast<double>(prm.check_ns) / 1e6, prm.urgency, prm.drift_bps,

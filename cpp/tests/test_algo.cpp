@@ -1,5 +1,5 @@
 // Execution algorithm tests (M4d): TWAP slicing and carry-over, POV
-// participation, passive-then-aggressive pegging / crossing / drift, the
+// participation, VWAP along a volume curve, passive-then-aggressive pegging / crossing / drift, the
 // deadline cleanup, market snapshots, and a property test over random flows,
 // parents, fill models and latencies (never over-committed, never overfilled,
 // children only in the parent's window and on its side, the audit log
@@ -353,6 +353,101 @@ TEST(PassiveAggressive, SellSideMirrors) {
   EXPECT_EQ(r.oms->position(kLoc), -1000);
 }
 
+// ---------------- VWAP ----------------
+namespace {
+// cum at t = 0, 100, ..., 1000 ns
+std::shared_ptr<const VolumeCurves> curve10() {
+  auto c = std::make_shared<VolumeCurves>();
+  (*c)["ALGO"] = VolumeCurve{0, 100, {0, .1, .1, .4, .5, .5, .6, .8, .9, 1.0, 1.0}};
+  return c;
+}
+}  // namespace
+
+TEST(Vwap, CurveIsLinearWithinABinAndFlatOutside) {
+  const VolumeCurve c{1000, 100, {0, .2, .2, 1.0}};
+  EXPECT_DOUBLE_EQ(c.at(0), 0.0);
+  EXPECT_DOUBLE_EQ(c.at(1000), 0.0);
+  EXPECT_DOUBLE_EQ(c.at(1050), 0.1);
+  EXPECT_DOUBLE_EQ(c.at(1100), 0.2);
+  EXPECT_DOUBLE_EQ(c.at(1150), 0.2);
+  EXPECT_DOUBLE_EQ(c.at(1275), 0.8);
+  EXPECT_DOUBLE_EQ(c.at(1300), 1.0);
+  EXPECT_DOUBLE_EQ(c.at(99999), 1.0);
+  EXPECT_THROW(VolumeCurve{}.at(5), std::logic_error);
+}
+
+TEST(Vwap, TargetFollowsTheCurveOverTheWindow) {
+  Params prm;
+  prm.kind = Kind::kVwap;
+  prm.take_bps = 0;
+  prm.check_ns = 100;
+  prm.cleanup = false;
+  prm.curves = curve10();
+  // window [100, 900]: F(100) = 0.1, F(900) = 1.0, target = 1000 * (F(t) - 0.1) / 0.9
+  auto r = run(book(), prm, {buy(1000, 100, 900)});
+  const auto sends = r.recs(AuditEvent::kNewSent);
+  const std::vector<std::pair<uint64_t, uint32_t>> want = {{300, 333}, {400, 111}, {600, 111}, {700, 222}, {800, 111}};
+  ASSERT_EQ(sends.size(), want.size());
+  for (size_t k = 0; k < want.size(); ++k) {
+    EXPECT_EQ(sends[k].time, want[k].first) << "send " << k;
+    EXPECT_EQ(sends[k].qty, want[k].second) << "send " << k;
+    EXPECT_EQ(sends[k].price, kAsk);
+  }
+  EXPECT_EQ(r.res().filled, 888u) << "F(800) = 0.9: 888 by the last check; the rest is the deadline cleanup's";
+}
+
+TEST(Vwap, ChildrenInFlightCountTowardTheTarget) {
+  // 150 ns each way, checks every 100 ns: each IOC is still travelling at the
+  // next check, so only the increase in the target may be sent.
+  Params prm;
+  prm.kind = Kind::kVwap;
+  prm.take_bps = 0;
+  prm.check_ns = 100;
+  prm.cleanup = false;
+  prm.curves = curve10();
+  auto r = run(book(), prm, {buy(1000, 100, 900)}, Config{150, 150, FillModel::kQueue});
+  const auto sends = r.recs(AuditEvent::kNewSent);
+  const std::vector<std::pair<uint64_t, uint32_t>> want = {{300, 333}, {400, 111}, {600, 111}, {700, 222}, {800, 111}};
+  ASSERT_EQ(sends.size(), want.size());
+  for (size_t k = 0; k < want.size(); ++k) {
+    EXPECT_EQ(sends[k].time, want[k].first) << "send " << k;
+    EXPECT_EQ(sends[k].qty, want[k].second) << "send " << k;
+  }
+  EXPECT_EQ(r.res().filled, 888u);
+}
+
+TEST(Vwap, InterpolatesBetweenBinEdgesAndSellsMirror) {
+  Params prm;
+  prm.kind = Kind::kVwap;
+  prm.take_bps = 0;
+  prm.check_ns = 50;
+  prm.cleanup = false;
+  prm.curves = curve10();
+  // window [250, 450]: F(250) = 0.25, F(450) = 0.5; at 300: (0.4 - 0.25) / 0.25 = 0.6; at 350: 0.8; at 400: 1.0
+  auto r = run(book(), prm, {sell(100, 250, 450)});
+  const auto sends = r.recs(AuditEvent::kNewSent);
+  ASSERT_EQ(sends.size(), 3u);
+  EXPECT_EQ(sends[0].time, 300u);  EXPECT_EQ(sends[0].qty, 60u);
+  EXPECT_EQ(sends[1].time, 350u);  EXPECT_EQ(sends[1].qty, 20u);
+  EXPECT_EQ(sends[2].time, 400u);  EXPECT_EQ(sends[2].qty, 20u);
+  EXPECT_EQ(sends[0].side, 1) << "sell";
+  EXPECT_EQ(sends[0].price, kBid) << "IOC at the far touch (the bid)";
+  EXPECT_EQ(r.res().filled, 100u);
+}
+
+TEST(Vwap, SkipsWithoutACurveOrWhenTheWindowHasNoVolume) {
+  Params prm;
+  prm.kind = Kind::kVwap;
+  auto r0 = run(book(), prm, {buy(100, 10, 100)});
+  EXPECT_EQ(r0.res().status, Status::kSkipped);
+  EXPECT_EQ(r0.res().skip_reason, "no volume curve");
+  prm.curves = curve10();
+  auto r1 = run(book(), prm, {buy(100, 110, 190)});  // F flat at 0.1 over [100, 200]
+  EXPECT_EQ(r1.res().status, Status::kSkipped);
+  EXPECT_EQ(r1.res().skip_reason, "volume curve flat over the window");
+  EXPECT_EQ(r1.oms->stats().sent, 0u);
+}
+
 // ---------------- common ----------------
 TEST(Algo, WindowSnapshotRunsToTheDeadlineEvenAfterEarlyCompletion) {
   Params prm;
@@ -426,7 +521,7 @@ std::vector<Msg> random_flow(uint64_t seed, int n, uint64_t& end_ts) {
 }  // namespace
 
 TEST(Algo, PropertyNeverOvercommittedAndLogAttributesEveryFill) {
-  uint64_t runs = 0, fills = 0, children = 0, completed = 0;
+  uint64_t runs = 0, fills = 0, children = 0, completed = 0, vwap_filled_parents = 0;
   for (uint64_t seed = 1; seed <= 12; ++seed) {
     uint64_t end_ts = 0;
     const auto flow = random_flow(seed, 4000, end_ts);
@@ -441,7 +536,19 @@ TEST(Algo, PropertyNeverOvercommittedAndLogAttributesEveryFill) {
                                start, end});
       t = end + 500 + rng() % 500;  // gap > cleanup window: no overlap of children
     }
-    for (Kind kind : {Kind::kTwap, Kind::kPov, Kind::kPassiveAggressive})
+    // a random volume curve over the flow (some flat bins) for VWAP
+    auto curves = std::make_shared<VolumeCurves>();
+    {
+      VolumeCurve c{0, 1 + end_ts / 40, {0.0}};
+      std::vector<double> w(40);
+      double tot = 0;
+      for (double& x : w) tot += (x = rng() % 3 == 0 ? 0.0 : static_cast<double>(rng() % 100));
+      double acc = 0;
+      for (double x : w) c.cum.push_back((acc += x) / tot);
+      c.cum.back() = 1.0;
+      (*curves)["ALGO"] = c;
+    }
+    for (Kind kind : {Kind::kTwap, Kind::kPov, Kind::kPassiveAggressive, Kind::kVwap})
       for (FillModel model : {FillModel::kQueue, FillModel::kTradeThrough, FillModel::kTouch})
         for (uint64_t lat : {uint64_t{0}, uint64_t{6}}) {
           Params prm;
@@ -455,6 +562,7 @@ TEST(Algo, PropertyNeverOvercommittedAndLogAttributesEveryFill) {
           prm.cleanup = rng() % 4 != 0;
           prm.cleanup_tries = 1 + static_cast<uint32_t>(rng() % 5);
           prm.cleanup_gap_ns = 20 + rng() % 60;
+          prm.curves = curves;
           RiskLimits lim;
           lim.max_position = 1'000'000;
           auto r = run(flow, prm, parents, Config{lat, lat, model}, lim);
@@ -501,6 +609,7 @@ TEST(Algo, PropertyNeverOvercommittedAndLogAttributesEveryFill) {
             ASSERT_NE(pr.status, Status::kPending);
             if (pr.status != Status::kSkipped) ASSERT_GE(pr.vol_end, pr.vol_start);
             if (pr.filled == pr.p.qty) ++completed;
+            if (kind == Kind::kVwap && pr.filled > 0) ++vwap_filled_parents;
           }
           ASSERT_EQ(r.oms->open_orders(), 0u) << "every child is closed by the end";
         }
@@ -508,7 +617,9 @@ TEST(Algo, PropertyNeverOvercommittedAndLogAttributesEveryFill) {
   std::printf("algo property totals: runs=%llu children=%llu fills=%llu completed_parents=%llu\n",
               (unsigned long long)runs, (unsigned long long)children, (unsigned long long)fills,
               (unsigned long long)completed);
-  EXPECT_EQ(runs, 12u * 3 * 3 * 2);
+  EXPECT_EQ(runs, 12u * 4 * 3 * 2);
+  EXPECT_GT(vwap_filled_parents, 100u) << "VWAP parents trade in the property test, not just get skipped";
+  std::printf("vwap parents with fills: %llu\n", (unsigned long long)vwap_filled_parents);
   EXPECT_GT(fills, 5000u);
   EXPECT_GT(children, 5000u);
 }

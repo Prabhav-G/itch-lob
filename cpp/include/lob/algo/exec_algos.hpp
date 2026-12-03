@@ -22,6 +22,13 @@
 //         than drift_bps since arrival. The passive child is cancelled first;
 //         the crossing amount is recomputed when that cancel is confirmed.
 //         urgency 1 tracks the schedule; urgency 0 never crosses before the end.
+//   VWAP  follows a historical intraday volume curve F (cumulative share of a
+//         day's volume by time of day, estimated from OTHER days, never the
+//         day being traded): every check interval the target is
+//         qty * (F(now) - F(start)) / (F(end) - F(start)), capped at qty; the
+//         shortfall goes out as an aggressive IOC. F is linear within a bin.
+//         A parent without a curve for its symbol, or whose window has no
+//         historical volume, is skipped (reported, never silently traded as TWAP).
 //
 // Common rules:
 //   - An aggressive IOC is limited to take_bps through the far touch (best
@@ -46,6 +53,8 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <map>
+#include <memory>
 #include <stdexcept>
 #include <string>
 #include <unordered_map>
@@ -60,11 +69,29 @@ using oms::OrderView;
 using sim::Side;
 using sim::Tif;
 
-enum class Kind : uint8_t { kTwap, kPov, kPassiveAggressive };
+enum class Kind : uint8_t { kTwap, kPov, kPassiveAggressive, kVwap };
 
 inline const char* name(Kind k) {
-  return k == Kind::kTwap ? "twap" : k == Kind::kPov ? "pov" : "pa";
+  return k == Kind::kTwap ? "twap" : k == Kind::kPov ? "pov" : k == Kind::kVwap ? "vwap" : "pa";
 }
+
+// Cumulative intraday volume curve for one symbol: cum[k] = share of the day's
+// volume traded before t0_ns + k * bin_ns (cum[0] = 0, cum.back() = 1,
+// non-decreasing). F(t) is linear within a bin and flat outside the curve.
+struct VolumeCurve {
+  uint64_t t0_ns = 0, bin_ns = 0;
+  std::vector<double> cum;
+
+  double at(uint64_t t) const {
+    if (cum.size() < 2 || bin_ns == 0) throw std::logic_error("empty volume curve");
+    if (t <= t0_ns) return cum.front();
+    const uint64_t k = (t - t0_ns) / bin_ns;
+    if (k + 1 >= cum.size()) return cum.back();
+    const double f = static_cast<double>((t - t0_ns) - k * bin_ns) / static_cast<double>(bin_ns);
+    return cum[k] + f * (cum[k + 1] - cum[k]);
+  }
+};
+using VolumeCurves = std::map<std::string, VolumeCurve>;
 
 struct Parent {
   uint32_t id;  // > 0; used as the OMS tag of every child
@@ -86,6 +113,7 @@ struct Params {
   uint32_t cleanup_tries = 10;
   uint64_t cleanup_gap_ns = 100'000'000;
   double sweep_bps = 20.0;
+  std::shared_ptr<const VolumeCurves> curves;  // VWAP: by symbol
 };
 
 enum class Status : uint8_t { kPending, kActive, kCleanup, kDone, kSkipped };
@@ -208,6 +236,12 @@ class Runner : public oms::Algo {
 
   static uint64_t tag(size_t i, int ev) { return (static_cast<uint64_t>(i) << 4) | static_cast<uint64_t>(ev); }
 
+  const VolumeCurve* curve(size_t i) const {
+    if (!prm_.curves) return nullptr;
+    auto it = prm_.curves->find(res_[i].p.symbol);
+    return it == prm_.curves->end() ? nullptr : &it->second;
+  }
+
   uint64_t outstanding(size_t i) const {
     uint64_t q = 0;
     for (const auto& [id, open] : st_[i].open) q += open;
@@ -276,6 +310,11 @@ class Runner : public oms::Algo {
     pr.arrival_bid = stock.bids.empty() ? 0 : stock.bids.best().price;
     pr.arrival_ask = stock.asks.empty() ? 0 : stock.asks.best().price;
     if (pr.arrival_bid == 0 || pr.arrival_ask == 0) { skip(i, "no two-sided quote at arrival"); return; }
+    if (prm_.kind == Kind::kVwap) {
+      const VolumeCurve* c = curve(i);
+      if (c == nullptr) { skip(i, "no volume curve"); return; }
+      if (!(c->at(pr.p.end_ns) > c->at(pr.p.start_ns))) { skip(i, "volume curve flat over the window"); return; }
+    }
     pr.vol_start = o.sim().traded_volume(pr.locate);
     pr.notional_start = o.sim().traded_notional(pr.locate);
     pr.status = Status::kActive;
@@ -309,6 +348,18 @@ class Runner : public oms::Algo {
         const uint64_t mkt = o.sim().traded_volume(pr.locate) - pr.vol_start;
         // (+1e-9 so that exact products like 0.1/0.9 * 900 don't floor to 99)
         uint64_t target = static_cast<uint64_t>(std::floor(r / (1.0 - r) * static_cast<double>(mkt) + 1e-9));
+        if (target > pr.p.qty) target = pr.p.qty;
+        const uint64_t have = pr.filled + outstanding(i);
+        if (target > have) take(o, i, target - have);
+        if (now + prm_.check_ns < pr.p.end_ns) o.timer(now + prm_.check_ns, tag(i, kEvTick));
+        break;
+      }
+      case Kind::kVwap: {
+        const VolumeCurve& c = *curve(i);
+        const double f0 = c.at(pr.p.start_ns);
+        const double frac = (c.at(now) - f0) / (c.at(pr.p.end_ns) - f0);
+        // (+1e-9 as in POV, so exact products don't floor one share short)
+        uint64_t target = static_cast<uint64_t>(std::floor(static_cast<double>(pr.p.qty) * frac + 1e-9));
         if (target > pr.p.qty) target = pr.p.qty;
         const uint64_t have = pr.filled + outstanding(i);
         if (target > have) take(o, i, target - have);

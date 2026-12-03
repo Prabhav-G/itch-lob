@@ -66,6 +66,8 @@ target_link_libraries(itch_filter PRIVATE lob)
 
 add_executable(ofi_grid cpp/apps/ofi_grid.cpp)
 target_link_libraries(ofi_grid PRIVATE lob)
+add_executable(volume_curve cpp/apps/volume_curve.cpp)
+target_link_libraries(volume_curve PRIVATE lob)
 
 add_executable(ofi_trade cpp/apps/ofi_trade.cpp)
 target_link_libraries(ofi_trade PRIVATE lob)
