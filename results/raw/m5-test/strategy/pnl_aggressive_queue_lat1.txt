@@ -1,0 +1,7 @@
+files=['trades_aggressive_queue_lat1_S121725.csv', 'trades_aggressive_queue_lat1_S121825.csv'] B=2000 seed=1
+trades=4 gross=$-52.18 fees=$-2.40 net=$-54.58
+net per trade=$-13.6450 [-41.4500, 2.9900]  (-4.140 bps [-12.566, 0.925])
+exits retried=0.0000 stranded trades=0 (P&L at the mark $0.00, unmarked 0)
+intraday Sharpe (5-min buckets, not annualised)=-0.100 over 144 buckets; empty bootstrap resamples=23
+decision quotes differing from the grid: 0
+audit-log cross-check: 0 differences

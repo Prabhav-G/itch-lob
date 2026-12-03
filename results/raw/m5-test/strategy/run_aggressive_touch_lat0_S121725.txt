@@ -1,0 +1,4 @@
+file=data/derived/S121725-m5.bin signals=/Users/prabhavgoel/Desktop/Quant_Project/results/raw/m5-test/strategy/signals_S121725.csv theta=2.000 exit=aggressive model=touch lat_in_ns=0 lat_md_ns=0
+messages=96693736 wall_s=24.14 book_hash=25644c7ae218758d
+candidates=55 below_threshold=51 signals=4 skipped_busy=0 skipped_no_market=0 risk_rejects=0
+trades=4 with_fill=4 exit_retried=0 stranded=0 not_finished=0 oms_illegal=0 oms_sent=8 audit_records=40

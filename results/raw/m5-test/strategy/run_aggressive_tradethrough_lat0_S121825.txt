@@ -1,0 +1,4 @@
+file=data/derived/S121825-m5.bin signals=/Users/prabhavgoel/Desktop/Quant_Project/results/raw/m5-test/strategy/signals_S121825.csv theta=2.000 exit=aggressive model=tradethrough lat_in_ns=0 lat_md_ns=0
+messages=90846313 wall_s=24.44 book_hash=efaa8c944c10cb85
+candidates=47 below_threshold=47 signals=0 skipped_busy=0 skipped_no_market=0 risk_rejects=0
+trades=0 with_fill=0 exit_retried=0 stranded=0 not_finished=0 oms_illegal=0 oms_sent=0 audit_records=0

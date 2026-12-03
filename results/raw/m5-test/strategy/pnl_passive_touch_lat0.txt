@@ -1,0 +1,7 @@
+files=['trades_passive_touch_lat0_S121725.csv', 'trades_passive_touch_lat0_S121825.csv'] B=2000 seed=1
+trades=4 gross=$-58.69 fees=$-1.54 net=$-60.23
+net per trade=$-15.0575 [-41.4500, -0.1700]  (-4.577 bps [-12.566, -0.052])
+exits retried=0.0000 stranded trades=0 (P&L at the mark $0.00, unmarked 0)
+intraday Sharpe (5-min buckets, not annualised)=-0.111 over 144 buckets; empty bootstrap resamples=23
+decision quotes differing from the grid: 0
+audit-log cross-check: 0 differences

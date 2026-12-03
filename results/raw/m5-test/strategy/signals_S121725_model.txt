@@ -1,0 +1,10 @@
+fit=['../data/derived/S120825-ofi.csv', '../data/derived/S120925-ofi.csv', '../data/derived/S121025-ofi.csv', '../data/derived/S121125-ofi.csv', '../data/derived/S121225-ofi.csv', '../data/derived/S121625-ofi.csv'] h=10 w=1 day=../data/derived/S121725-ofi.csv
+AAPL: a=0.0295099 b=-0.00209052 ybar=0.0294953 D=176.585 c=2.82026 candidates(|yhat|>0.5c)=0 theta0.5=0 theta1.0=0 theta1.5=0 theta2.0=0
+AVGO: a=0.000695333 b=0.0516818 ybar=-0.00123508 D=94.1414 c=9.44545 candidates(|yhat|>0.5c)=49 theta0.5=49 theta1.0=15 theta1.5=7 theta2.0=4
+GOOGL: a=-0.0496439 b=-0.00129972 ybar=-0.0494265 D=85.4067 c=3.18069 candidates(|yhat|>0.5c)=0 theta0.5=0 theta1.0=0 theta1.5=0 theta2.0=0
+IWM: a=0.014988 b=0.000471357 ybar=0.0149754 D=627.856 c=1.64047 candidates(|yhat|>0.5c)=0 theta0.5=0 theta1.0=0 theta1.5=0 theta2.0=0
+META: a=0.0802129 b=0.0408792 ybar=0.0786477 D=57.8478 c=15.0978 candidates(|yhat|>0.5c)=1 theta0.5=1 theta1.0=0 theta1.5=0 theta2.0=0
+NVDA: a=-0.0315495 b=0.00331319 ybar=-0.0315795 D=336.35 c=1.67615 candidates(|yhat|>0.5c)=5 theta0.5=5 theta1.0=0 theta1.5=0 theta2.0=0
+QQQ: a=-0.00332456 b=0.000215146 ybar=-0.00327297 D=471.654 c=2.01681 candidates(|yhat|>0.5c)=0 theta0.5=0 theta1.0=0 theta1.5=0 theta2.0=0
+SPY: a=-0.00649865 b=-0.00623335 ybar=-0.00613682 D=428.018 c=1.67263 candidates(|yhat|>0.5c)=0 theta0.5=0 theta1.0=0 theta1.5=0 theta2.0=0
+TSLA: a=0.158849 b=0.00393586 ybar=0.159125 D=103.751 c=5.82606 candidates(|yhat|>0.5c)=0 theta0.5=0 theta1.0=0 theta1.5=0 theta2.0=0
