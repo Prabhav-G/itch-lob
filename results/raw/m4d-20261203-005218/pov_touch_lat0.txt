@@ -1,0 +1,7 @@
+file=data/derived/S121225-m5.bin parents=config/parents_S121225_s1.csv algo=pov model=touch lat_in_ns=0 lat_md_ns=0
+params: slices=20 rate=0.1000 check_ms=1000.000 urgency=0.500 drift_bps=10.00 take_bps=5.0 cleanup=1 tries=10 gap_ms=100.0 sweep_bps=20.0
+messages=98794938 wall_s=26.22 book_hash=e8ff812588a541f0
+parents_run=100 skipped=0 complete=100 complete_by_deadline=98
+shares: parent=139100 filled=139100 (1.0000) filled_by_deadline=138608 (0.9965) passive=0 (0.0000 of filled)
+cost_vs_arrival_mid_bps=0.689 cost_vs_interval_vwap_bps=1.309 (share-weighted, filled shares only)
+children=3303 risk_rejects=0 oms_illegal=0 oms_sent=3303 oms_cancels=0 audit_records=13221

@@ -192,3 +192,13 @@ def test_logged_runs_agree_with_exec_run_and_decompose(logged):
         assert r["exec_bps"] == pytest.approx(r["spread_bps"] + r["timing_bps"], abs=1e-9)
         assert r["fill_rate"] == 1.0 and r["opp_bps"] == 0.0 and r["is_bps"] == pytest.approx(r["exec_bps"])
         assert r["spread_bps_n"] == 100, "every fill had a two-sided quote"
+
+
+def test_vwap_runs_are_discovered_and_paired_with_twap_and_pov(tmp_path):
+    from lobref.tca import RUN_RE, discover
+    assert RUN_RE.match("vwap_queue_lat1000000").groups() == ("vwap", "queue", "1000000")
+    assert RUN_RE.match("vwapx_queue_lat0") is None
+    for n in ("vwap_touch_lat0", "twap_touch_lat0"):
+        (tmp_path / f"{n}.csv").write_text("")
+        (tmp_path / f"{n}.audit.bin.gz").write_bytes(b"")
+    assert set(discover(str(tmp_path))) == {("vwap", "touch", 0), ("twap", "touch", 0)}

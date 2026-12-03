@@ -165,8 +165,9 @@ Any other (state, event) pair is illegal: it's counted and logged, and the state
 | TWAP | N equal slices (default 20). At slice k the target is qty·(k+1)/N; the shortfall goes out as an aggressive IOC and anything unfilled carries to the next slice. |
 | POV | Every check (default 1 s): target = rate/(1−rate) × market shares traded since the start, so our share of all volume, ours included, is `rate` (default 10%). Market volume is E + C + P executions; crosses and our own shadow fills aren't included. |
 | Passive-then-aggressive (PA) | Rests one Day order at the near touch and re-pegs it when the touch moves, in either direction. Each check compares fills plus aggressive children still in flight with a linear schedule. It crosses only for the deficit beyond (1 − urgency)·qty, or for the whole deficit once the mid has moved more than `drift_bps` against it since arrival. The amount is recomputed when the passive child's cancel is confirmed. Before the M4d audit (R-052), in-flight crosses weren't counted, so with latency comparable to the check interval PA crossed the same deficit twice. Urgency 1 tracks the schedule; urgency 0 never crosses before the deadline. |
+| VWAP | Every check (default 1 s): target = qty × (F(min(now + check, end)) − F(start)) / (F(end) − F(start)), i.e. the curve's share through the next check, the way TWAP sends each slice at its start, where F is the cumulative intraday volume curve of the same symbol estimated from **other** days (`volume_curve`: executed shares per minute, E + C + P as in the simulator's market volume, each day normalised, days averaged equally; linear within a minute). The shortfall goes out as an aggressive IOC. A parent with no curve, or with no historical volume in its window, is skipped and reported. The first full-day run targeted F(now) instead, which left every parent's last second to the post-deadline cleanup (0 of 100 complete by the deadline, R-069); the target was moved to the next check (R-070). |
 
-**Rules shared by all three:**
+**Rules shared by all four:**
 - **Never over-committed.** A child is sized at most qty − filled − outstanding, where outstanding counts every child that isn't terminal yet, including pending cancels, which can still fill. PA cancels its passive child *before* crossing, and crosses once the cancel is confirmed. Parent ids must be unique and non-zero, since fills are attributed by id.
 - **Aggressive children** are IOCs limited to `take_bps` (default 5) through the far touch, rounded to a whole cent toward the touch, so they can take several levels when the top is thin. The first version took the top level only. On the dev day that left TWAP with 29% of shares unfilled at the deadline, concentrated in high-priced names (META 41% filled by the deadline): their displayed top of book is often 1–40 shares.
 - **The far touch excludes shares the strategy already took.** The simulator replays the real book, which doesn't know about our aggressive fills, so `Simulator::available()` returns the best contra level that still has untaken shares. Without it, a TWAP that emptied the best ask would keep sending IOCs at that level and fill nothing.
@@ -188,7 +189,7 @@ Any other (state, event) pair is illegal: it's counted and logged, and the state
 - One day, 100 parents.
 - No market impact: the replayed market doesn't react to our orders. Aggressive fills are therefore optimistic for large parents, and PA's passive fills depend on the fill model.
 - Passive fills under the queue model come from R-039's FIFO evidence; the trade-through and touch models bracket them.
-- VWAP waits for a second day (M5) so its volume curve isn't taken from the day being traded.
+- VWAP's curve comes from 4 earlier days only (2025-12-08 to 12-11 for a run on 12-12); it isn't refit during the day.
 
 ## 7. Transaction cost analysis (M4e)
 
@@ -225,3 +226,47 @@ Any other (state, event) pair is illegal: it's counted and logged, and the state
 - One day, and every parent filled, so opportunity cost is tested only on synthetic cases.
 - Costs are in bps of each parent's arrival mid, share-weighted across names priced about $38 to $646 at arrival.
 - No market impact (§4, §6).
+
+## 8. Order-flow imbalance research (M5)
+
+The research question, the data split, every metric and both decision rules were fixed in advance in [research/prereg/EVAL_PLAN.md](../research/prereg/EVAL_PLAN.md) (commit `d0abfd0`). The two choices the validation day makes, the lookback w and the threshold θ, are in [research/prereg/CHOICES.md](../research/prereg/CHOICES.md), committed before the test days were downloaded. Deviations found afterwards are dated at the end of the plan.
+
+**Data pipeline (per day):**
+1. `scripts/download_itch.sh` downloads the day in segments that resume from the bytes on disk, and checks the size against the server's.
+2. `itch_filter` keeps the 9 research tickers. `scripts/filter_day.sh` refuses the filtered file unless every ticker's top-of-book hash chain equals its chain on the full day.
+3. `ofi_grid` (`lob/research/ofi.hpp`) writes one row per ticker-second. The row for t holds:
+   - the quote after every message stamped ≤ t
+   - the CKS OFI over (t − 1 s, t]
+   - the depth and spread integrals over the valid-quote time in that second.
+4. An independent Python reference (`lobref.ofi_ref`) builds the same grid from the M3 reference book. The day is used only if all 210,600 ticker-seconds agree (R-058, R-060, R-062, R-065).
+
+**Analysis code:**
+- `lobref.ofi_research` does the 5.2 contemporaneous regressions with Newey–West t-statistics.
+- `lobref.ofi_predict` does 5.3:
+  - the lagged-OFI regression and Campbell–Thompson out-of-sample R²
+  - Spearman IC with average ranks
+  - the moving-block bootstrap, with one block draw shared by all tickers.
+- `lobref.ofi_strategy` builds the 5.4 signals offline from the frozen model and computes the P&L from the trades the simulator produced.
+
+**Trading the signal (`lob/research/ofi_strategy.hpp`, `ofi_trade`).** The strategy is an `oms::Algo`, so every order passes the M4c risk checks and is written to the audit log.
+- **Decision:** a timer at the decision time t. The simulator runs a timer at T after the first message stamped T, while the grid includes every message stamped T. The two differ only when several messages share that nanosecond, so every trade's decision quote is compared with the grid. None differed.
+- **Entry:** a 100-share IOC up to 5 bps through the far touch.
+- **Exit:**
+  - Aggressive exit: the same kind of IOC 10 s after the decision, retried every 100 ms up to 10 times.
+  - Passive exit: rest at the near touch, then cross.
+  - Any shares still open after the retries are marked at the mid and reported separately.
+- **Limits:** the OMS position limit is the trade size, so a second position in the same ticker is rejected before it reaches the market.
+- **Checks on every run:** each trade's fills are rebuilt from the audit log by the Python reader.
+
+**Verification:**
+- Unit tests with planted bugs for each stage (R-058, R-059, R-063).
+- The cross-checks above.
+- A post-test audit (R-068):
+  - an independent numpy-only recomputation of every 5.3 number and of the exact signal sets
+  - a byte-for-byte rerun of all 8 grids
+  - checks that the two deviations (spread sampling, hold timing) change no trade.
+
+**What it found:**
+- OFI explains about half of the same-interval mid change: median R² 0.49 at 10 s, β > 0 in 45 of 45 ticker-days (R-061).
+- Lagged OFI predicts almost none of the next interval out of sample. The pooled test R² at 10 s is −0.0001 [−0.0003, 0.0001] (R-066).
+- The threshold strategy lost money after costs on both the validation and the test days (R-064, R-067).

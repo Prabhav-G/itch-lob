@@ -2,7 +2,7 @@
 
 A C++20 parser for Nasdaq TotalView-ITCH 5.0 (the binary message-by-message market data feed) and an order-level limit order book rebuilt from it for every symbol. Both are verified on a full trading day of real Nasdaq data and benchmarked on stated hardware.
 
-Done so far: the parser and the order book, each checked against an independently written Python implementation on a full trading day, with four book designs compared head to head and fuzzing under sanitizers; a price-time matching engine; an event-driven execution simulator that replays the real day with exact queue positions; and an order management system with pre-trade risk checks and a binary audit log. Execution algorithms (TWAP, POV, passive-then-aggressive) run on a saved set of parent orders, and a transaction cost analysis rebuilds their costs from the audit log with bootstrap confidence intervals. Still to come: order-flow-imbalance research (M5). See [PLAN.md](PLAN.md).
+Done so far: the parser and the order book, each checked against an independently written Python implementation on a full trading day, with four book designs compared head to head and fuzzing under sanitizers; a price-time matching engine; an event-driven execution simulator that replays the real day with exact queue positions; and an order management system with pre-trade risk checks and a binary audit log. Execution algorithms (TWAP, POV, passive-then-aggressive, VWAP) run on saved sets of parent orders, and a transaction cost analysis rebuilds their costs from the audit log with bootstrap confidence intervals. A pre-registered study of order-flow imbalance (M5) tests whether it predicts short-horizon price moves and trades it through the simulator net of costs: it doesn't predict them, and the strategy loses money. Still to come: the final writeup (M6). See [PLAN.md](PLAN.md).
 
 ## Results (dev day: Nasdaq ITCH file `S112825-v50`, Fri 2025-11-28, half trading day)
 
@@ -101,6 +101,34 @@ In memory, full decoding is 5.2× faster than the fastest way of getting the byt
 - The worst single messages (63–345 ms, all adds) are consistent with a one-time hash index resize while millions of orders are live. In isolation, that resize takes 34–49 ms (R-026). Pre-sizing the index is the obvious fix and hasn't been done yet.
 - Latency resolution is one timer tick, 41.67 ns, so medians are quantized to that step.
 - The log keeps two invalid measurements, each with an explanation, rather than deleting them: R-007 (the first parser harness measured disk paging) and R-016 (a broken timer).
+### All four execution algorithms on a full day (M4d/M4e, 2025-12-12; 9 tickers, 100 new parents, 139,100 shares)
+
+VWAP follows a per-ticker intraday volume curve estimated from the 4 earlier days only.
+
+| Check / result | Value | Log |
+|---|---|---|
+| Volume curves vs an independent Python recount from the raw ITCH framing | **14,040 of 14,040 minute bins equal**; curve equals the recomputation exactly | R-069 |
+| VWAP tests: unit tests + VWAP in the random property test | 0 violations in 288 runs; 9 of 9 planted bugs caught in the final code | R-069, R-070 |
+| 24 runs: 4 algorithms × 3 fill models × 2 latencies | every parent filled; VWAP completes 100 of 100 by the deadline; book hash unchanged; reruns byte-identical | R-070 |
+| Cost vs interval VWAP, queue model, 0 latency (VWAP / TWAP / POV / PA) | **+0.35 [−0.24, 0.89] / +0.54 [−0.10, 1.12] / +1.31 [−5.51, 7.55] / +1.31 [−5.37, 7.42] bps** | R-070 |
+| Paired VWAP − TWAP on the same parents | −0.19 [−0.44, 0.08] bps: not distinguishable from one day; VWAP pays 0.18 [0.11, 0.24] bps less spread (53,092 small children vs 2,000) | R-070 |
+
+The first VWAP version targeted the curve at the current time, which left every parent's last second to the post-deadline cleanup (0 of 100 complete by the deadline). It now targets the curve through the next check, the way TWAP sends each slice at its start. Both runs are logged (R-069, R-070).
+
+### Order-flow imbalance research (M5; train 2025-12-08 to 12-12, validation 12-16, test 12-17 and 12-18; 9 tickers)
+
+The plan, the metrics and both decision rules were committed before the validation and test days were downloaded ([EVAL_PLAN.md](research/prereg/EVAL_PLAN.md); the git history shows the order). The test days were used once.
+
+| Check / result | Value | Log |
+|---|---|---|
+| Data: size vs server, filtered books equal the full-day books, C++ OFI grid vs an independent Python reference | 8 of 8 days pass; **210,600 of 210,600 ticker-seconds identical on every day** | R-058, R-060, R-062, R-065 |
+| 5.2 contemporaneous Δmid on OFI (Cont, Kukanov and Stoikov), 10 s, train days | **β > 0 in 45 of 45 ticker-days; median R² 0.49** (SPY 0.71, IWM 0.74, AVGO 0.24) | R-061 |
+| 5.3 **predictive** (pre-registered primary): lagged OFI → next 10 s Δmid, pooled out-of-sample R² on the test days | **−0.0001 [−0.0003, 0.0001]: no predictive power shown.** IC 0.002 [−0.004, 0.008], hit rate 0.502 | R-066 |
+| 5.4 threshold strategy through the OMS and simulator, net of spread and Nasdaq fees (θ = 2 chosen on validation; aggressive exit, queue model, 1 ms) | **4 trades, −$54.58 net; −$13.65 per trade [−$41.45, +$2.99]: not profitable.** Identical under all 3 fill models and both latencies; passive exit −$60.23 | R-064, R-067 |
+| Post-test audit: independent recomputation (numpy only), grids rebuilt byte for byte, deviations checked | every number reproduced; 2 deviations recorded, neither changes any trade | R-068 |
+
+OFI describes the price change over the same interval well, but not the next one. With 2 test days and 4 trades, the strategy result is weak evidence either way.
+
 <!-- RESULTS:END -->
 
 ## Design
@@ -167,4 +195,5 @@ For `framing` and `decode`, the file is read into RAM in 1 GiB chunks, and that 
 - All numbers come from a single fanless laptop (MacBook Air M3), with no core pinning, which macOS doesn't support. Numbers on other machines will differ.
 - Latency percentiles come from a single full-day run per implementation, include ITCH decode and timer overhead, and are quantized to 41.67 ns.
 - Both decoders come from the same reading of the spec, so a misreading the two share would not be caught (see docs/VERIFICATION.md).
+- M5 research: Nasdaq displayed quotes only (not the NBBO), no hidden liquidity, and no market impact from simulated orders. The sample is 5 train, 1 validation and 2 test days from one month, and 9 tickers chosen on one half day. Fees are today's base rates applied to December 2025, with no SEC/FINRA fees or borrow costs.
 - The dev day is a half trading day (the day after Thanksgiving). Its compressed file (4.7 GB) is smaller than those of the full December 2025 days (7.9–12.8 GB), so a full session very likely has more messages. That hasn't been measured yet.
